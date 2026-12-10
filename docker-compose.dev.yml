@@ -1,0 +1,39 @@
+# Entorno local de desarrollo de UTN Opina: PostgreSQL 16 + Mailpit (SMTP de prueba).
+# Uso:  docker compose -f docker-compose.dev.yml up -d
+# Las credenciales por defecto son solo para desarrollo; se pueden cambiar con un archivo .env (ver .env.example).
+name: utn-opina-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: utn-opina-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-utn_opina}
+      POSTGRES_USER: ${DB_USER:-utn_opina}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-utn_opina_dev}
+      TZ: America/Argentina/Buenos_Aires
+      PGTZ: America/Argentina/Buenos_Aires
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Se ejecutan solo al crear el volumen por primera vez, en orden alfabético: schema.sql y luego seed.sql.
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-utn_opina} -d ${DB_NAME:-utn_opina}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: utn-opina-mailpit
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Bandeja web: http://localhost:8025
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  db-data:

@@ -1,0 +1,13 @@
+# UTN Opina — Frontend
+
+Next.js (App Router) + TypeScript. Consume la API REST de `/api`.
+
+```bash
+cp .env.example .env.local   # ajustar NEXT_PUBLIC_API_URL si la API no corre en localhost:8080
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+El logo institucional va en `public/logo-utn.png`. Si no está, se muestra un recuadro "Logo UTN".
+
+Ver el `README.md` de la raíz para levantar todo el sistema.

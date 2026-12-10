@@ -54,8 +54,9 @@ Navegador ──HTTPS──▶ Nginx (prod) ──▶ frontend Next.js :3000  (A
 - Cada formulario tiene estados de carga, botones deshabilitados mientras se procesa y modales de confirmación.
 
 ### Datos
-- `api/src/main/resources/db/schema.sql`: tablas, CHECK, UNIQUE e índices únicos parciales de la hoja 2 del DER.
-- `seed.sql` con datos de prueba.
+- `db/schema.sql`: tablas, CHECK, UNIQUE e índices únicos parciales de la hoja 2 del DER.
+- `db/seed.sql`: datos de prueba.
+- `docker-compose.dev.yml` monta `db/` en `/docker-entrypoint-initdb.d`, así que los dos scripts se ejecutan solos al crear la base.
 - Hibernate en modo `ddl-auto=validate`, para que falle si el mapeo no coincide con el DER.
 
 ---
