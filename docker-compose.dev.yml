@@ -11,6 +11,9 @@ services:
       POSTGRES_DB: ${DB_NAME:-utn_opina}
       POSTGRES_USER: ${DB_USER:-utn_opina}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-utn_opina_dev}
+      # Collation ICU en español: los listados se ordenan alfabéticamente como piden las fichas
+      # (las tildes, la ñ y las mayúsculas no alteran el orden).
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=es-AR --locale=C.UTF-8"
       TZ: America/Argentina/Buenos_Aires
       PGTZ: America/Argentina/Buenos_Aires
     ports:
