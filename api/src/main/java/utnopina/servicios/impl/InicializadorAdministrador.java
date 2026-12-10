@@ -3,8 +3,7 @@ package utnopina.servicios.impl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +18,7 @@ import utnopina.persistencia.dao.DAOFactory;
  */
 @Component
 @DependsOn("configuracionPersistencia")
-public class InicializadorAdministrador implements ApplicationRunner {
+public class InicializadorAdministrador implements CommandLineRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(InicializadorAdministrador.class);
 
@@ -51,7 +50,7 @@ public class InicializadorAdministrador implements ApplicationRunner {
      */
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void run(String... args) {
         if (administradorDAO.listar().isEmpty()) {
             administradorDAO.guardar(new Administrador(usuario, hasher.hashear(contrasenaInicial)));
             LOG.info("Se creó el administrador '{}' con la contraseña inicial configurada (debe cambiarse en el primer ingreso).", usuario);

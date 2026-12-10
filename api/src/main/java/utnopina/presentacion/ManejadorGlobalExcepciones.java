@@ -29,12 +29,13 @@ import utnopina.infraestructura.seguridad.ConfiguracionSeguridad;
 import utnopina.servicios.Mensajes;
 import utnopina.servicios.NoEncontradoException;
 import utnopina.servicios.ReglaNegocioException;
+import utnopina.servicios.TipoError;
 
 /**
  * Traduce las excepciones a respuestas HTTP con un {@link ErrorDTO} que lleva el mensaje que muestra el frontend.
  *
  * <ul>
- *   <li>{@link ReglaNegocioException}: 400, 401, 403, 409 o 422 según su {@link ReglaNegocioException.Tipo}.</li>
+ *   <li>{@link ReglaNegocioException}: 400, 401, 403, 409 o 422 según su {@link TipoError}.</li>
  *   <li>{@link NoEncontradoException}: 404.</li>
  *   <li>Errores de formato (Bean Validation, JSON mal formado, parámetros): 400 con un mensaje por campo.</li>
  *   <li>{@link CorreoNoDisponibleException}: 503 con el mensaje de CU01 y CU03.</li>
@@ -119,7 +120,7 @@ public class ManejadorGlobalExcepciones {
      * @return error 400
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorDTO> manejarCuerpoIlegible(HttpMessageNotReadableException e) {
+    public ResponseEntity<ErrorDTO> manejarFormato(HttpMessageNotReadableException e) {
         Map<String, String> errores = new LinkedHashMap<>();
         if (e.getCause() instanceof MismatchedInputException m && !m.getPath().isEmpty()) {
             String campo = m.getPath().get(m.getPath().size() - 1).getFieldName();

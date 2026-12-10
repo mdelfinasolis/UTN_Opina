@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import utnopina.RelojAjustable;
+import utnopina.dominio.Administrador;
 import utnopina.dominio.Alumno;
 import utnopina.dominio.Usuario;
 
@@ -87,6 +88,24 @@ class GestorSesionTest {
         reloj.avanzar(Duration.ofSeconds(61));
         assertThat(sesiones.validar(token)).isEmpty();
         assertThatThrownBy(() -> sesiones.configurarMinutosInactividad(0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void cerrarSesionesDeCierraSoloLasDelAlumnoIndicado() {
+        String primera = sesiones.crear(alumno);
+        String segunda = sesiones.crear(alumno);
+        String otroAlumno = sesiones.crear(new Alumno(22964, "43301458", "Federico", "Luna", "fluna@frsf.utn.edu.ar"));
+        // Un administrador cuyo usuario coincide con el legajo no es el alumno.
+        String administrador = sesiones.crear(new Administrador("24817", "hash"));
+
+        sesiones.cerrarSesionesDe(24817);
+        sesiones.cerrarSesionesDe(null);
+
+        assertThat(sesiones.validar(primera)).isEmpty();
+        assertThat(sesiones.validar(segunda)).isEmpty();
+        assertThat(sesiones.validar(otroAlumno)).isPresent();
+        assertThat(sesiones.validar(administrador)).isPresent();
+        assertThat(sesiones.cantidadSesiones()).isEqualTo(2);
     }
 
     @Test

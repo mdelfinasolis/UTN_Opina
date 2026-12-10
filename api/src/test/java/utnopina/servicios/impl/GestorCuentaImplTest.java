@@ -43,7 +43,7 @@ import utnopina.persistencia.dao.TokenDAO;
 import utnopina.servicios.Mensajes;
 import utnopina.servicios.NoEncontradoException;
 import utnopina.servicios.ReglaNegocioException;
-import utnopina.servicios.ReglaNegocioException.Tipo;
+import utnopina.servicios.TipoError;
 
 /** Flujos principales y alternativos de CU01, CU03, CU05 y CU06. */
 @ExtendWith(MockitoExtension.class)
@@ -126,7 +126,7 @@ class GestorCuentaImplTest {
             pendiente.activarCuenta(hasher.hashear("Tomas2026"));
             when(alumnoDAO.buscarPorId(23150)).thenReturn(Optional.of(pendiente));
             ReglaNegocioException e = regla(() -> gestor.solicitarRegistro(new RegistroAlumnoDTO(23150, "43870112", CORREO)));
-            assertThat(e.getTipo()).isEqualTo(Tipo.CONFLICTO);
+            assertThat(e.getTipo()).isEqualTo(TipoError.CONFLICTO);
             assertThat(e).hasMessage(Mensajes.CUENTA_YA_ACTIVA);
         }
 
@@ -210,7 +210,7 @@ class GestorCuentaImplTest {
         @Test
         void cuentaYaActivadaInformaElConflicto() {
             pendiente.activarCuenta(hasher.hashear("Tomas2026"));
-            assertThat(regla(() -> gestor.verificarCodigo(23150, "654321")).getTipo()).isEqualTo(Tipo.CONFLICTO);
+            assertThat(regla(() -> gestor.verificarCodigo(23150, "654321")).getTipo()).isEqualTo(TipoError.CONFLICTO);
         }
     }
 
@@ -256,7 +256,7 @@ class GestorCuentaImplTest {
             codigo.marcarUsado();
             ReglaNegocioException e = regla(() -> gestor.definirContrasena(23150,
                     new CambioContrasenaDTO(null, "tomas", "tomas2")));
-            assertThat(e.getTipo()).isEqualTo(Tipo.VALIDACION);
+            assertThat(e.getTipo()).isEqualTo(TipoError.VALIDACION);
             assertThat(e.getErrores()).containsEntry("confirmacion", Mensajes.CONTRASENAS_NO_COINCIDEN)
                     .hasEntrySatisfying("nuevaContrasena", m -> assertThat(m)
                             .contains("Debe tener entre 8 y 64 caracteres.")
@@ -341,7 +341,7 @@ class GestorCuentaImplTest {
             EnlaceRecuperacion enlace = new EnlaceRecuperacion(activo, "e".repeat(64), INICIO);
             when(tokenDAO.buscarPorValor("e".repeat(64))).thenReturn(Optional.of(enlace));
             assertThat(regla(() -> gestor.restablecerContrasena("e".repeat(64), cambio("federico"))).getTipo())
-                    .isEqualTo(Tipo.VALIDACION);
+                    .isEqualTo(TipoError.VALIDACION);
             assertThat(enlace.isUsado()).isFalse();
         }
     }
@@ -402,7 +402,7 @@ class GestorCuentaImplTest {
         void cu06Alt4FormatoAntesDeVerificarLaActual() {
             ReglaNegocioException e = regla(() -> gestor.modificarContrasena(24817,
                     new CambioContrasenaDTO("", "Camila 2027", "Camila2027")));
-            assertThat(e.getTipo()).isEqualTo(Tipo.VALIDACION);
+            assertThat(e.getTipo()).isEqualTo(TipoError.VALIDACION);
             assertThat(e.getErrores()).containsEntry("contrasenaActual", Mensajes.OBLIGATORIO)
                     .containsEntry("nuevaContrasena", "No debe contener espacios.")
                     .containsEntry("confirmacion", Mensajes.CONTRASENAS_NO_COINCIDEN);

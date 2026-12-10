@@ -21,7 +21,7 @@ import utnopina.persistencia.dao.DAOFactory;
 import utnopina.servicios.IGestorAutenticacion;
 import utnopina.servicios.Mensajes;
 import utnopina.servicios.ReglaNegocioException;
-import utnopina.servicios.ReglaNegocioException.Tipo;
+import utnopina.servicios.TipoError;
 
 /**
  * Controlador GRASP del ingreso y cierre de sesión: CU02, CU04 y CU13 (RF03).
@@ -72,9 +72,9 @@ public class GestorAutenticacionImpl implements IGestorAutenticacion {
         Alumno alumno = alumnoDAO.buscarPorId(c.legajo())
                 .filter(a -> a.getEstadoCuenta() == EstadoCuenta.ACTIVA)
                 .filter(a -> a.verificarContrasena(c.contrasena(), hasher))
-                .orElseThrow(() -> new ReglaNegocioException(Tipo.CREDENCIALES, Mensajes.CREDENCIALES_ALUMNO_INCORRECTAS));
+                .orElseThrow(() -> new ReglaNegocioException(TipoError.CREDENCIALES, Mensajes.CREDENCIALES_ALUMNO_INCORRECTAS));
         if (!alumno.estaActivo()) {
-            throw new ReglaNegocioException(Tipo.NO_HABILITADO, Mensajes.ALUMNO_NO_HABILITADO);
+            throw new ReglaNegocioException(TipoError.NO_HABILITADO, Mensajes.ALUMNO_NO_HABILITADO);
         }
         String token = sesiones.crear(alumno);
         return new SesionDTO(token, alumno.getNombre() + " " + alumno.getApellido(), Alumno.ROL, MENU_ALUMNO, false);
@@ -85,7 +85,7 @@ public class GestorAutenticacionImpl implements IGestorAutenticacion {
     public SesionDTO iniciarSesionAdministrador(CredencialesAdminDTO c) {
         Administrador admin = administradorDAO.buscarPorNombreUsuario(c.usuario().trim())
                 .filter(a -> a.verificarContrasena(c.contrasena(), hasher))
-                .orElseThrow(() -> new ReglaNegocioException(Tipo.CREDENCIALES, Mensajes.CREDENCIALES_ADMIN_INCORRECTAS));
+                .orElseThrow(() -> new ReglaNegocioException(TipoError.CREDENCIALES, Mensajes.CREDENCIALES_ADMIN_INCORRECTAS));
         String token = sesiones.crear(admin);
         return new SesionDTO(token, admin.getNombreUsuario(), Administrador.ROL, MENU_ADMINISTRADOR,
                 admin.requiereCambioContrasena());
@@ -101,16 +101,16 @@ public class GestorAutenticacionImpl implements IGestorAutenticacion {
     @Transactional
     public void cambiarContrasenaInicial(String token, CambioContrasenaDTO c) {
         Usuario usuario = sesiones.validar(token)
-                .orElseThrow(() -> new ReglaNegocioException(Tipo.CREDENCIALES, Mensajes.SESION_EXPIRADA));
+                .orElseThrow(() -> new ReglaNegocioException(TipoError.CREDENCIALES, Mensajes.SESION_EXPIRADA));
         if (!(usuario instanceof Administrador enSesion)) {
-            throw new ReglaNegocioException(Tipo.NO_HABILITADO, Mensajes.ACCESO_DENEGADO);
+            throw new ReglaNegocioException(TipoError.NO_HABILITADO, Mensajes.ACCESO_DENEGADO);
         }
         if (!enSesion.requiereCambioContrasena()) {
-            throw new ReglaNegocioException(Tipo.CONFLICTO, Mensajes.CAMBIO_INICIAL_YA_REALIZADO);
+            throw new ReglaNegocioException(TipoError.CONFLICTO, Mensajes.CAMBIO_INICIAL_YA_REALIZADO);
         }
         ControlContrasena.exigirFormato(validador, c);
         Administrador admin = administradorDAO.buscarPorId(enSesion.getId())
-                .orElseThrow(() -> new ReglaNegocioException(Tipo.CREDENCIALES, Mensajes.SESION_EXPIRADA));
+                .orElseThrow(() -> new ReglaNegocioException(TipoError.CREDENCIALES, Mensajes.SESION_EXPIRADA));
         String hash = hasher.hashear(c.nuevaContrasena());
         admin.registrarCambioInicial(hash);
         administradorDAO.actualizar(admin);
