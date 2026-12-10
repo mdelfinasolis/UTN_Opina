@@ -1,0 +1,89 @@
+package utnopina.servicios;
+
+/**
+ * Textos que ve el usuario. Los de las fichas de CU se copian textualmente; los de formato siguen
+ * la decisión 32 de {@code docs/PLAN.md} y los que no figuran en las fichas, la decisión 33.
+ */
+public final class Mensajes {
+
+    // ---- Formato de campos (decisión 32)
+    /** Mensaje general cuando falla la validación de formato. */
+    public static final String DATOS_INVALIDOS = "Revisá los datos ingresados.";
+    /** Campo obligatorio vacío. */
+    public static final String OBLIGATORIO = "Este campo es obligatorio.";
+    /** Formato del legajo. */
+    public static final String FORMATO_LEGAJO = "Ingresá un número entero de 1 a 99999.";
+    /** Formato del DNI. */
+    public static final String FORMATO_DNI = "Ingresá 8 dígitos, sin puntos.";
+    /** Formato del correo institucional. */
+    public static final String FORMATO_CORREO = "Ingresá un correo del dominio @frsf.utn.edu.ar (máximo 100 caracteres).";
+    /** Formato del código de verificación. */
+    public static final String FORMATO_CODIGO = "Ingresá los 6 dígitos del código.";
+    /** Contraseña de ingreso demasiado larga. */
+    public static final String FORMATO_CONTRASENA_INGRESO = "Máximo 64 caracteres.";
+    /** Usuario del administrador demasiado largo. */
+    public static final String FORMATO_USUARIO = "Máximo 50 caracteres.";
+    /** Confirmación distinta de la contraseña. */
+    public static final String CONTRASENAS_NO_COINCIDEN = "Las contraseñas no coinciden.";
+
+    // ---- CU01 Registrarse
+    /** CU01, alt. 5. */
+    public static final String ALUMNO_ACTIVO_NO_ENCONTRADO = "No se encontró un alumno activo con los datos ingresados";
+    /** CU01, alt. 6. */
+    public static final String CUENTA_YA_ACTIVA = "Ya tenés una cuenta activa. Iniciá sesión con tu legajo y contraseña";
+    /** CU01, alt. 7. */
+    public static final String CORREO_NO_COINCIDE = "El correo ingresado no coincide con el registrado para el alumno";
+    /** CU01, paso 9. */
+    public static final String CODIGO_ENVIADO = "Te enviamos un código de verificación a tu correo institucional";
+    /** CU01, alt. 11. */
+    public static final String CODIGO_VENCIDO = "El código se encuentra vencido. Te enviaremos uno nuevo";
+    /** CU01, alt. 12. */
+    public static final String CODIGO_INCORRECTO = "El código ingresado es incorrecto";
+    /** CU01, paso 17. */
+    public static final String CUENTA_ACTIVADA = "Tu cuenta fue activada correctamente";
+    /** CU01 y CU03, flujo de excepción. */
+    public static final String CORREO_NO_DISPONIBLE = "No fue posible enviar el correo. Intentá nuevamente más tarde";
+
+    // ---- CU02 y CU13 Iniciar sesión
+    /** CU02, alt. 5. */
+    public static final String CREDENCIALES_ALUMNO_INCORRECTAS = "El legajo o la contraseña son incorrectos";
+    /** CU02, alt. 6. */
+    public static final String ALUMNO_NO_HABILITADO = "No estás habilitado para ingresar al sistema. Comunicate con la administración";
+    /** CU13, alt. 5. */
+    public static final String CREDENCIALES_ADMIN_INCORRECTAS = "El usuario o la contraseña son incorrectos";
+    /** CU13, alt. 6.1. */
+    public static final String CAMBIO_INICIAL_OBLIGATORIO = "Por seguridad, debés cambiar la contraseña inicial";
+
+    // ---- CU03 Restablecer contraseña
+    /** CU03, alt. 5. */
+    public static final String SIN_CUENTA_ACTIVA_PARA_CORREO = "No existe una cuenta activa asociada al correo ingresado";
+    /** CU03, paso 7. */
+    public static final String ENLACE_ENVIADO = "Te enviamos un enlace de recuperación a tu correo institucional";
+    /** CU03, alt. 9. */
+    public static final String ENLACE_INVALIDO = "El enlace de recuperación no es válido o se encuentra vencido";
+    /** CU03, paso 14. */
+    public static final String CONTRASENA_RESTABLECIDA = "Tu contraseña fue restablecida correctamente";
+
+    // ---- CU05 y CU06 Perfil
+    /** CU05, flujo de excepción. */
+    public static final String PERFIL_NO_DISPONIBLE = "No fue posible cargar tu perfil. Intentá nuevamente más tarde";
+    /** CU06, alt. 5. */
+    public static final String CONTRASENA_ACTUAL_INCORRECTA = "La contraseña actual es incorrecta";
+    /** CU06, paso 7. */
+    public static final String CONTRASENA_MODIFICADA = "Tu contraseña fue modificada correctamente";
+
+    // ---- Mensajes que no figuran en las fichas (decisión 33)
+    /** Sesión vencida o inexistente (RNF05). */
+    public static final String SESION_EXPIRADA = "Tu sesión expiró por inactividad. Iniciá sesión nuevamente.";
+    /** Pedido sin token a una ruta protegida. */
+    public static final String SESION_REQUERIDA = "Iniciá sesión para continuar.";
+    /** Sesión de un rol que no corresponde a la ruta. */
+    public static final String ACCESO_DENEGADO = "No tenés permiso para acceder a esta sección.";
+    /** El cambio de contraseña inicial ya se hizo. */
+    public static final String CAMBIO_INICIAL_YA_REALIZADO = "La contraseña inicial ya fue cambiada.";
+    /** Error no previsto. */
+    public static final String ERROR_INESPERADO = "Ocurrió un error inesperado. Intentá nuevamente más tarde.";
+
+    private Mensajes() {
+    }
+}

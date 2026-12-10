@@ -93,6 +93,37 @@ cd api
 ./mvnw test -Dtest=PersistenciaDAOJPAIT   # prueba de integración de los DAO (requiere la base levantada)
 ```
 
+Variables de entorno de la API:
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `SERVER_PORT` | `8080` | puerto de la API |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | base de desarrollo | conexión a PostgreSQL |
+| `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` (Mailpit) | SMTP del correo institucional |
+| `FRONTEND_URL` | `http://localhost:3000` | base del enlace de recuperación (CU03) |
+| `ADMIN_USUARIO`, `ADMIN_CONTRASENA_INICIAL` | `admin.opina`, `Inicial2026` | administrador que se crea al iniciar si no existe ninguno (CU13) |
+| `SESION_MINUTOS_INACTIVIDAD` | `30` | cierre de sesión por inactividad (RNF05) |
+
+### Usuarios de prueba (`seed.sql`)
+
+| Usuario | Contraseña | Situación |
+|---|---|---|
+| `admin.opina` | `Inicial2026` | administrador en su primer ingreso: debe cambiar la contraseña |
+| 24817 Herrera, Camila | `Camila2026` | alumna activa con cuenta activa, dos carreras |
+| 22964 Luna, Federico | `Federico2026` | alumno activo con cuenta activa |
+| 23150 Domínguez, Tomás · 25003 Ibarra, Lucía · 24409 Sosa, Martina | — | cuenta pendiente de activación (para registrarse, CU01) |
+| 21877 Quiroga, Nicolás | `Nicolas2026` | alumno **inactivo** (CU02 lo rechaza) |
+
+Los códigos de verificación y los enlaces de recuperación llegan a Mailpit: http://localhost:8025.
+
+### Pruebas de punta a punta
+
+```bash
+API=http://localhost:8080/api bash pruebas/etapa3_acceso.sh      # CU01–CU06 y CU13 con sus flujos alternativos (recarga la base)
+SESION_MINUTOS_INACTIVIDAD=1 ./mvnw spring-boot:run              # en api/, para probar RNF05 en un minuto
+API=http://localhost:8080/api bash pruebas/etapa3_inactividad.sh
+```
+
 ## Frontend
 
 ```bash
