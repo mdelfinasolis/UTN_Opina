@@ -125,6 +125,7 @@ CREATE TABLE asignacion_docente (
     fecha_alta          DATE       NOT NULL,
     fecha_baja          DATE       NULL,
     estado              VARCHAR(8) NOT NULL,
+    CONSTRAINT ck_asignacion_estado CHECK (estado IN ('ACTIVO', 'INACTIVO')),
     -- fecha_baja es nula si y solo si la asignación está activa.
     CONSTRAINT ck_asignacion_fecha_baja CHECK ((fecha_baja IS NULL) = (estado = 'ACTIVO'))
 );

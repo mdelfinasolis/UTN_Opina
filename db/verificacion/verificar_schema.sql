@@ -56,7 +56,7 @@ CREATE TEMP TABLE der_check (tabla text, columnas text) ON COMMIT DROP;
 INSERT INTO der_check VALUES
  ('alumno','legajo'),('alumno','dni'),('alumno','correo_institucional'),('alumno','estado'),('alumno','estado_cuenta'),('alumno','contrasena_hash,estado_cuenta'),
  ('carrera','estado'),('materia','estado'),('docente','dni'),('docente','estado'),
- ('carrera_materia','anio_plan'),('asignacion_docente','estado,fecha_baja'),
+ ('carrera_materia','anio_plan'),('asignacion_docente','estado'),('asignacion_docente','estado,fecha_baja'),
  ('respuesta','valor_aranias,valor_si_no'),('respuesta','valor_aranias'),
  ('pregunta','tipo'),('pregunta','orden'),
  ('token_un_solo_uso','tipo'),('token_un_solo_uso','fecha_emision,fecha_vencimiento');

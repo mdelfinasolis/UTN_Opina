@@ -60,7 +60,7 @@ Navegador ──HTTPS──▶ Nginx (prod) ──▶ frontend Next.js :3000  (A
 - Hibernate en modo `ddl-auto=validate`, para que falle si el mapeo no coincide con el DER.
 - `db/verificacion/verificar_schema.sql` compara el catálogo de PostgreSQL con el DER (columnas, tipos, nulabilidad, PK, FK, UNIQUE, CHECK e índices parciales). `db/verificacion/probar_restricciones.sql` intenta violar cada restricción y deshace todo. Están en una subcarpeta para que `initdb` no los ejecute.
 - La base se crea con intercalación ICU `es-AR`, para que los listados alfabéticos ordenen bien las tildes y la ñ (con la intercalación por defecto de la imagen alpine, "Álgebra" quedaba después de "Zeta").
-- `asignacion_docente.estado` no tiene CHECK de valores en la hoja 2 (las demás tablas con `estado` sí). No se agregó, para no apartarse del DER. El `CHECK ((fecha_baja IS NULL) = (estado = 'ACTIVO'))` sí está, y el valor lo controla el enum `EstadoRegistro`.
+- `asignacion_docente.estado` tiene `CHECK (estado IN ('ACTIVO', 'INACTIVO'))`, agregado en la versión corregida del DER (faltaba en la anterior). El esquema tiene 19 CHECK.
 - Las altas con `SERIAL` (IDENTITY en Hibernate) se insertan en cuanto se persisten. Cuando un gestor da de baja una asignación y da de alta otra para el mismo docente y materia, tiene que hacer flush de la baja antes, por el índice `ux_asignacion_activa`.
 
 ---
@@ -281,6 +281,26 @@ Convenciones:
     - `spring-security-crypto`, solo para BCrypt, sin Spring Security completo, porque la seguridad la resuelven `FiltroSesion` y `GestorSesion` como en el diagrama;
     - Mockito y JaCoCo.
 
+### 4.5 Decisiones de la etapa 3 (seguridad, sesión y correo)
+
+41. **Códigos HTTP de los flujos alternativos.** El frontend decide con el código si vuelve al formulario o termina el CU:
+
+    | Código | Significa | Ejemplos (mensaje textual de la ficha) | El frontend |
+    |---|---|---|---|
+    | 400 | formato inválido; `errores` trae el formato requerido por campo | CU01 alt. 4 y 15, CU02 alt. 4, CU03 alt. 4 y 12, CU06 alt. 4, CU13 alt. 4 y 6.3 | muestra el texto debajo de cada campo |
+    | 401 | credenciales incorrectas o sesión vencida | CU02 alt. 5, CU13 alt. 5, RNF05 | vuelve al formulario / al ingreso |
+    | 403 | usuario no habilitado | CU02 alt. 6, cambio inicial pendiente (CU13 alt. 6) | "Aceptar" y fin del CU |
+    | 404 | no existe lo pedido | CU01 alt. 5, CU03 alt. 9, CU05 excepción | "Aceptar" y fin del CU |
+    | 409 | el estado impide la operación | CU01 alt. 6 | "Aceptar" y fin del CU |
+    | 422 | regla de negocio | CU01 alt. 7, 11 y 12, CU03 alt. 5, CU06 alt. 5 | vuelve al paso que indica la ficha |
+    | 503 | servicio de correo no disponible | CU01 y CU03, flujo de excepción | "Aceptar" y fin del CU |
+
+42. **Código y correo como parámetros de formulario.** `verificarCodigo(legajo, codigo: String)` y `solicitarRestablecimiento(correo: String)` reciben un `String`, como en la hoja 8. Se envían como parámetros de formulario (`application/x-www-form-urlencoded`), no en la URL, así no quedan en los registros de acceso y no hace falta un DTO nuevo.
+43. **BCrypt y contraseñas largas.** BCrypt considera solo los primeros 72 bytes, y 64 caracteres con tildes o ñ pueden ocupar hasta 128 bytes en UTF-8. `BCryptHasher` aplica SHA-256 (Base64) antes de BCrypt solo cuando la contraseña supera 72 bytes. Las demás usan BCrypt estándar, así que los hash del seed se generan con cualquier implementación de BCrypt.
+44. **Cuenta del administrador.** `InicializadorAdministrador` la crea al iniciar la API si no hay ninguna (`ADMIN_USUARIO` / `ADMIN_CONTRASENA_INICIAL`, por defecto `admin.opina` / `Inicial2026`), con primer ingreso pendiente. `seed.sql` también la inserta, con el hash de esa misma contraseña, para que la base de prueba sea completa y repetible.
+45. **Sesión del administrador en el primer ingreso.** Al ingresar se abre la sesión, porque `cambiarContrasenaInicial(token, c)` necesita un token, y `SesionDTO.primerIngreso = true`. Mientras no cambie la contraseña, `FiltroSesion` rechaza con 403 ("Por seguridad, debés cambiar la contraseña inicial") todo `/api/admin/**` salvo `PUT /api/admin/acceso/contrasena-inicial`. El cierre de sesión es público. Después del cambio, la misma sesión accede al panel (CU13, alt. 6.5).
+46. **Pendiente para la etapa 6:** al desactivar un alumno (CU17), cerrar sus sesiones abiertas. Si no, podría seguir usando el sistema hasta 30 minutos, aunque RF02 solo permite el ingreso a alumnos activos. Se agrega `GestorSesion.cerrarSesionesDe(usuario)` y se registra como D25.
+
 ---
 
 ## 5. Datos de prueba previstos (`seed.sql`)
@@ -354,5 +374,16 @@ Métodos auxiliares de dominio (no cambian el comportamiento ni las interfaces; 
 | `Materia` | `modificar(nombre, descripcion)` | CU23. |
 | `Docente` | `modificar(nombre, apellido)`, `getApellidoYNombre()` | CU27 y el formato "Apellido, Nombre" de los listados. |
 | `Respuesta` | `copiarValorDe(Respuesta)` (visibilidad de paquete) | CU10: al modificar una opinión se actualiza cada respuesta en su lugar, porque `UNIQUE (id_opinion, id_pregunta)` impide borrar e insertar en el mismo flush. |
+
+Cambios de la etapa 3 que conviene llevar al diagrama:
+
+| # | Clase (paquete) | Firma agregada o modificada | Motivo |
+|---|---|---|---|
+| D21 | `ReglaNegocioException` (`servicios`) | `- tipo: Tipo {VALIDACION, CREDENCIALES, NO_HABILITADO, CONFLICTO, REGLA}`, `- errores: Map<String, String>`, `+ validacion(errores): ReglaNegocioException` | El diagrama nombra la excepción, pero no sus atributos. El tipo define el código HTTP (decisión 41), y `errores` lleva el formato requerido "debajo de cada campo erróneo" cuando lo detecta el gestor (las reglas de RF02). |
+| D22 | `GestorSesion` (`infraestructura.seguridad`) | `+ configurarMinutosInactividad(minutos: int): void`, `+ configurarReloj(reloj: Clock): void`, `+ cantidadSesiones(): int` | Los 30 minutos de RNF05 se leen de `sesion.minutos-inactividad`, y el reloj es el de la zona de Argentina. Sirven para probar el vencimiento sin esperar media hora. `Sesion` recibe el `Clock` en su constructor. |
+| D23 | `InicializadorAdministrador` (`servicios.impl`), clase nueva | `+ run(args: ApplicationArguments): void` | CU13, observaciones: "la cuenta del administrador se crea al poner en marcha el sistema" (decisión 44). |
+| D24 | `ManejadorGlobalExcepciones` (`presentacion`) | `+ manejarCorreo(e: CorreoNoDisponibleException): ResponseEntity<ErrorDTO>` (503) y manejadores de formato (`HandlerMethodValidationException`, JSON ilegible, tipo de parámetro, parámetro faltante) y de error inesperado (500) | La hoja 6 indica que el adaptador «lanza» `CorreoNoDisponibleException`, y CU01 y CU03 piden un mensaje para ese caso. Los demás manejadores evitan que un error de formato llegue como 500. |
+
+Clases de apoyo sin efecto en el diseño: `Mensajes` (textos de las fichas en un solo lugar), `Formatos` (expresiones regulares de los DTO), `ControlContrasena` (control común de RF02 en los gestores), `ConfiguracionSeguridad` y `ConfiguracionWeb` (beans, CORS, registro de `FiltroSesion`, OpenAPI). `CambioContrasenaDTO` tiene el grupo de validación `ConContrasenaActual`, que usa solo CU06.
 
 Aclaración que no cambia el diseño: CU04 para el administrador usa el mismo `ControladorAcceso.cerrarSesion` (`POST /api/acceso/cierre`), que cierra la sesión del token recibido sin importar el rol.
