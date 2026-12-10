@@ -60,7 +60,7 @@ Navegador ──HTTPS──▶ Nginx (prod) ──▶ frontend Next.js :3000  (A
 - Hibernate en modo `ddl-auto=validate`, para que falle si el mapeo no coincide con el DER.
 - `db/verificacion/verificar_schema.sql` compara el catálogo de PostgreSQL con el DER (columnas, tipos, nulabilidad, PK, FK, UNIQUE, CHECK e índices parciales). `db/verificacion/probar_restricciones.sql` intenta violar cada restricción y deshace todo. Están en una subcarpeta para que `initdb` no los ejecute.
 - La base se crea con intercalación ICU `es-AR`, para que los listados alfabéticos ordenen bien las tildes y la ñ (con la intercalación por defecto de la imagen alpine, "Álgebra" quedaba después de "Zeta").
-- `asignacion_docente.estado` no tiene CHECK de valores en la hoja 2 (las demás tablas con `estado` sí). No se agregó, para no apartarse del DER. El `CHECK ((fecha_baja IS NULL) = (estado = 'ACTIVO'))` sí está, y el valor lo controla el enum `EstadoRegistro`.
+- `asignacion_docente.estado` tiene `CHECK (estado IN ('ACTIVO', 'INACTIVO'))`, agregado en la versión corregida del DER (faltaba en la anterior). El esquema tiene 19 CHECK.
 - Las altas con `SERIAL` (IDENTITY en Hibernate) se insertan en cuanto se persisten. Cuando un gestor da de baja una asignación y da de alta otra para el mismo docente y materia, tiene que hacer flush de la baja antes, por el índice `ux_asignacion_activa`.
 
 ---

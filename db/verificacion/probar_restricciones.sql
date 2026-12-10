@@ -78,6 +78,7 @@ SELECT pg_temp.debe_fallar('carrera_materia: carrera inexistente', 'carrera_mate
 SELECT pg_temp.debe_fallar('asignación: dos activas para el mismo docente y materia', 'ux_asignacion_activa', $$INSERT INTO asignacion_docente (dni_docente,id_carrera_materia,fecha_alta,estado) VALUES ('99999999',9001,current_date,'ACTIVO')$$);
 SELECT pg_temp.debe_fallar('asignación: ACTIVO con fecha de baja', 'ck_asignacion_fecha_baja', $$INSERT INTO asignacion_docente (dni_docente,id_carrera_materia,fecha_alta,fecha_baja,estado) VALUES ('99999999',9001,current_date,current_date,'ACTIVO')$$);
 SELECT pg_temp.debe_fallar('asignación: INACTIVO sin fecha de baja', 'ck_asignacion_fecha_baja', $$INSERT INTO asignacion_docente (dni_docente,id_carrera_materia,fecha_alta,estado) VALUES ('99999999',9001,current_date,'INACTIVO')$$);
+SELECT pg_temp.debe_fallar('asignación: estado inválido', 'ck_asignacion_estado', $$INSERT INTO asignacion_docente (dni_docente,id_carrera_materia,fecha_alta,fecha_baja,estado) VALUES ('99999999',9001,current_date,current_date,'BAJA')$$);
 SELECT pg_temp.debe_aceptar('asignación: histórica INACTIVA junto a la activa', $$INSERT INTO asignacion_docente (dni_docente,id_carrera_materia,fecha_alta,fecha_baja,estado) VALUES ('99999999',9001,current_date,current_date,'INACTIVO')$$);
 
 -- materia_en_curso
