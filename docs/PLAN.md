@@ -58,6 +58,10 @@ Navegador ──HTTPS──▶ Nginx (prod) ──▶ frontend Next.js :3000  (A
 - `db/seed.sql`: datos de prueba.
 - `docker-compose.dev.yml` monta `db/` en `/docker-entrypoint-initdb.d`, así que los dos scripts se ejecutan solos al crear la base.
 - Hibernate en modo `ddl-auto=validate`, para que falle si el mapeo no coincide con el DER.
+- `db/verificacion/verificar_schema.sql` compara el catálogo de PostgreSQL con el DER (columnas, tipos, nulabilidad, PK, FK, UNIQUE, CHECK e índices parciales). `db/verificacion/probar_restricciones.sql` intenta violar cada restricción y deshace todo. Están en una subcarpeta para que `initdb` no los ejecute.
+- La base se crea con intercalación ICU `es-AR`, para que los listados alfabéticos ordenen bien las tildes y la ñ (con la intercalación por defecto de la imagen alpine, "Álgebra" quedaba después de "Zeta").
+- `asignacion_docente.estado` no tiene CHECK de valores en la hoja 2 (las demás tablas con `estado` sí). No se agregó, para no apartarse del DER. El `CHECK ((fecha_baja IS NULL) = (estado = 'ACTIVO'))` sí está, y el valor lo controla el enum `EstadoRegistro`.
+- Las altas con `SERIAL` (IDENTITY en Hibernate) se insertan en cuanto se persisten. Cuando un gestor da de baja una asignación y da de alta otra para el mismo docente y materia, tiene que hacer flush de la baja antes, por el índice `ux_asignacion_activa`.
 
 ---
 
@@ -338,5 +342,17 @@ Son los únicos agregados al diagrama de clases. Todo lo demás se implementa co
 | D17 | `ControladorCatalogo` (`presentacion`) | `+ listarCarrerasActivas()`, `+ listarCarrerasTodas()`, `+ listarMateriasActivas()`, `+ listarDocentesActivos()`, todas `ResponseEntity<List<…>>` → `GET /api/admin/carreras/activas`, `/carreras/todas`, `/materias/activas`, `/docentes/activos` | Exponen D13, D14 y D16. |
 | D18 | `GestorDocenteImpl` (`servicios.impl`) | `- asignacionDAO: AsignacionDocenteDAO`; `desactivar(dniDocente)` también desactiva las asignaciones activas del docente | Decisión 1 (RF38 y CU37): al reactivar un docente, "sus asignaciones anteriores seguirán inactivas". |
 | D19 | `AsignacionDocenteDAO` (`persistencia.dao`) y `AsignacionDocenteDAOJPA` | `+ listarActivasPorDocente(dniDocente: String): List<AsignacionDocente>` | Da soporte a D18. |
+| D20 | `AsignacionDocenteDAO` (`persistencia.dao`) y `AsignacionDocenteDAOJPA` | `+ listarPorCarreraMateria(idCarrera: Long, idMateria: Long): List<AsignacionDocente>` | CU07: la consulta de docentes incluye a los que dictaron la materia aunque su asignación ya esté inactiva, porque sus opiniones siguen siendo consultables. |
+
+Métodos auxiliares de dominio (no cambian el comportamiento ni las interfaces; encapsulan reglas que el diagrama deja implícitas):
+
+| Clase | Métodos | Motivo |
+|---|---|---|
+| `Usuario` | `getIdentificador(): String`, `getRol(): String` (abstractos) | `GestorSesion` guarda la sesión sin distinguir alumno o administrador. |
+| `Alumno` | `estaActivo()`, `modificarDatos(dni, nombre, apellido, correo)` | CU12 (control de alumno inactivo) y CU16. |
+| `Carrera` | `modificarNombre(nombre)` | CU19. |
+| `Materia` | `modificar(nombre, descripcion)` | CU23. |
+| `Docente` | `modificar(nombre, apellido)`, `getApellidoYNombre()` | CU27 y el formato "Apellido, Nombre" de los listados. |
+| `Respuesta` | `copiarValorDe(Respuesta)` (visibilidad de paquete) | CU10: al modificar una opinión se actualiza cada respuesta en su lugar, porque `UNIQUE (id_opinion, id_pregunta)` impide borrar e insertar en el mismo flush. |
 
 Aclaración que no cambia el diseño: CU04 para el administrador usa el mismo `ControladorAcceso.cerrarSesion` (`POST /api/acceso/cierre`), que cierra la sesión del token recibido sin importar el rol.
