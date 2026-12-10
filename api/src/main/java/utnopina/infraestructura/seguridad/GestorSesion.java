@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import utnopina.dominio.Alumno;
 import utnopina.dominio.Usuario;
 
 /**
@@ -81,6 +82,21 @@ public final class GestorSesion {
         if (token != null) {
             sesiones.remove(token);
         }
+    }
+
+    /**
+     * Cierra todas las sesiones abiertas de un alumno (D25: al desactivarlo en CU17 deja de poder usar
+     * el sistema de inmediato, no al vencer su sesión).
+     *
+     * @param legajo legajo del alumno
+     */
+    public void cerrarSesionesDe(Integer legajo) {
+        if (legajo == null) {
+            return;
+        }
+        String identificador = String.valueOf(legajo);
+        sesiones.values().removeIf(s -> Alumno.ROL.equals(s.getUsuario().getRol())
+                && identificador.equals(s.getUsuario().getIdentificador()));
     }
 
     /** Cierra todas las sesiones que superaron el tiempo de inactividad. */

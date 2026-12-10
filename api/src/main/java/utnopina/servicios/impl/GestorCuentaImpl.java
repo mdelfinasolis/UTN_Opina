@@ -32,7 +32,7 @@ import utnopina.servicios.IGestorCuenta;
 import utnopina.servicios.Mensajes;
 import utnopina.servicios.NoEncontradoException;
 import utnopina.servicios.ReglaNegocioException;
-import utnopina.servicios.ReglaNegocioException.Tipo;
+import utnopina.servicios.TipoError;
 
 /**
  * Controlador GRASP de la cuenta del alumno: CU01, CU03, CU05 y CU06.
@@ -90,7 +90,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
                 .orElseThrow(() -> new NoEncontradoException(Mensajes.ALUMNO_ACTIVO_NO_ENCONTRADO));
         exigirCuentaPendiente(alumno);
         if (!alumno.getCorreoInstitucional().equalsIgnoreCase(r.correoInstitucional().trim())) {
-            throw new ReglaNegocioException(Tipo.REGLA, Mensajes.CORREO_NO_COINCIDE,
+            throw new ReglaNegocioException(TipoError.REGLA, Mensajes.CORREO_NO_COINCIDE,
                     Map.of("correoInstitucional", Mensajes.CORREO_NO_COINCIDE));
         }
         emitirCodigo(alumno);
@@ -111,7 +111,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
                 .orElseThrow(codigoIncorrecto());
         if (!ultimo.estaVigente(ahora())) {
             emitirCodigo(alumno);
-            throw new ReglaNegocioException(Tipo.REGLA, Mensajes.CODIGO_VENCIDO);
+            throw new ReglaNegocioException(TipoError.REGLA, Mensajes.CODIGO_VENCIDO);
         }
         if (!ultimo.getValor().equals(codigo)) {
             throw codigoIncorrecto().get();
@@ -137,7 +137,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
                 .isPresent();
         if (!verificado) {
             emitirCodigo(alumno);
-            throw new ReglaNegocioException(Tipo.REGLA, Mensajes.CODIGO_VENCIDO);
+            throw new ReglaNegocioException(TipoError.REGLA, Mensajes.CODIGO_VENCIDO);
         }
         ControlContrasena.exigirFormato(validador, c);
         alumno.activarCuenta(hasher.hashear(c.nuevaContrasena()));
@@ -151,7 +151,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
     public void solicitarRestablecimiento(String correoIngresado) {
         Alumno alumno = alumnoDAO.buscarPorCorreo(correoIngresado)
                 .filter(Alumno::estaHabilitadoParaIngresar)
-                .orElseThrow(() -> new ReglaNegocioException(Tipo.REGLA, Mensajes.SIN_CUENTA_ACTIVA_PARA_CORREO,
+                .orElseThrow(() -> new ReglaNegocioException(TipoError.REGLA, Mensajes.SIN_CUENTA_ACTIVA_PARA_CORREO,
                         Map.of("correo", Mensajes.SIN_CUENTA_ACTIVA_PARA_CORREO)));
         tokenDAO.invalidarVigentes(alumno.getLegajo());
         String valor = valorUnico(generador::tokenSeguro);
@@ -206,7 +206,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
         Alumno alumno = alumnoDAO.buscarPorId(legajo)
                 .orElseThrow(() -> new NoEncontradoException(Mensajes.PERFIL_NO_DISPONIBLE));
         if (!alumno.verificarContrasena(c.contrasenaActual(), hasher)) {
-            throw new ReglaNegocioException(Tipo.REGLA, Mensajes.CONTRASENA_ACTUAL_INCORRECTA,
+            throw new ReglaNegocioException(TipoError.REGLA, Mensajes.CONTRASENA_ACTUAL_INCORRECTA,
                     Map.of(ControlContrasena.CAMPO_ACTUAL, Mensajes.CONTRASENA_ACTUAL_INCORRECTA));
         }
         alumno.cambiarContrasena(hasher.hashear(c.nuevaContrasena()));
@@ -225,7 +225,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
 
     private static void exigirCuentaPendiente(Alumno alumno) {
         if (alumno.getEstadoCuenta() != EstadoCuenta.PENDIENTE_ACTIVACION) {
-            throw new ReglaNegocioException(Tipo.CONFLICTO, Mensajes.CUENTA_YA_ACTIVA);
+            throw new ReglaNegocioException(TipoError.CONFLICTO, Mensajes.CUENTA_YA_ACTIVA);
         }
     }
 
@@ -255,7 +255,7 @@ public class GestorCuentaImpl implements IGestorCuenta {
     }
 
     private static Supplier<ReglaNegocioException> codigoIncorrecto() {
-        return () -> new ReglaNegocioException(Tipo.REGLA, Mensajes.CODIGO_INCORRECTO,
+        return () -> new ReglaNegocioException(TipoError.REGLA, Mensajes.CODIGO_INCORRECTO,
                 Map.of("codigo", Mensajes.CODIGO_INCORRECTO));
     }
 

@@ -30,7 +30,7 @@ Maven no hace falta: se usa el wrapper `api/mvnw`.
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-Hay dos formas de cargar `db/schema.sql` y `db/seed.sql`. (Por ahora solo existe `schema.sql`; `seed.sql` se agrega junto con los casos de uso y queda completo en la etapa 10.)
+Hay dos formas de cargar `db/schema.sql` y `db/seed.sql`. `seed.sql` crece con cada etapa y queda completo en la etapa 10.
 
 ### Opción 1: carga automática con docker-compose
 
@@ -113,6 +113,9 @@ Variables de entorno de la API:
 | 22964 Luna, Federico | `Federico2026` | alumno activo con cuenta activa |
 | 23150 Domínguez, Tomás · 25003 Ibarra, Lucía · 24409 Sosa, Martina | — | cuenta pendiente de activación (para registrarse, CU01) |
 | 21877 Quiroga, Nicolás | `Nicolas2026` | alumno **inactivo** (CU02 lo rechaza) |
+| otros 10 alumnos (23410, 22781, 24125, …) | `Opina2026` | autores de las opiniones de ejemplo |
+
+El encabezado de `seed.sql` resume las opiniones cargadas por docente, materia y carrera: hay docentes con más de 3, con justo 3 y con menos de 3, un docente inactivo, una asignación inactiva y carreras sin materias.
 
 Los códigos de verificación y los enlaces de recuperación llegan a Mailpit: http://localhost:8025.
 
@@ -122,6 +125,7 @@ Los códigos de verificación y los enlaces de recuperación llegan a Mailpit: h
 API=http://localhost:8080/api bash pruebas/etapa3_acceso.sh      # CU01–CU06 y CU13 con sus flujos alternativos (recarga la base)
 SESION_MINUTOS_INACTIVIDAD=1 ./mvnw spring-boot:run              # en api/, para probar RNF05 en un minuto
 API=http://localhost:8080/api bash pruebas/etapa3_inactividad.sh
+API=http://localhost:8080/api bash pruebas/etapa4_consulta.sh     # CU07 y CU08: mínimo de 3 opiniones, anonimato y comparación con el cálculo en SQL (recarga la base)
 ```
 
 ## Frontend

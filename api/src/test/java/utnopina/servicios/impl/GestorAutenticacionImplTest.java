@@ -28,7 +28,7 @@ import utnopina.persistencia.dao.AlumnoDAO;
 import utnopina.persistencia.dao.DAOFactory;
 import utnopina.servicios.Mensajes;
 import utnopina.servicios.ReglaNegocioException;
-import utnopina.servicios.ReglaNegocioException.Tipo;
+import utnopina.servicios.TipoError;
 
 /** Flujos principales y alternativos de CU02, CU04 y CU13. */
 @ExtendWith(MockitoExtension.class)
@@ -81,7 +81,7 @@ class GestorAutenticacionImplTest {
         for (CredencialesAlumnoDTO c : new CredencialesAlumnoDTO[]{
                 new CredencialesAlumnoDTO(24817, "camila2026"), new CredencialesAlumnoDTO(99999, "Camila2026")}) {
             ReglaNegocioException e = regla(() -> gestor.iniciarSesionAlumno(c));
-            assertThat(e.getTipo()).isEqualTo(Tipo.CREDENCIALES);
+            assertThat(e.getTipo()).isEqualTo(TipoError.CREDENCIALES);
             assertThat(e).hasMessage(Mensajes.CREDENCIALES_ALUMNO_INCORRECTAS);
         }
         verify(sesiones, never()).crear(any());
@@ -92,7 +92,7 @@ class GestorAutenticacionImplTest {
         Alumno pendiente = new Alumno(25003, "45011987", "Lucía", "Ibarra", "libarra@frsf.utn.edu.ar");
         when(alumnoDAO.buscarPorId(25003)).thenReturn(Optional.of(pendiente));
         assertThat(regla(() -> gestor.iniciarSesionAlumno(new CredencialesAlumnoDTO(25003, "Lucia2026"))).getTipo())
-                .isEqualTo(Tipo.CREDENCIALES);
+                .isEqualTo(TipoError.CREDENCIALES);
     }
 
     @Test
@@ -100,11 +100,11 @@ class GestorAutenticacionImplTest {
         camila.desactivar();
         when(alumnoDAO.buscarPorId(24817)).thenReturn(Optional.of(camila));
         ReglaNegocioException e = regla(() -> gestor.iniciarSesionAlumno(new CredencialesAlumnoDTO(24817, "Camila2026")));
-        assertThat(e.getTipo()).isEqualTo(Tipo.NO_HABILITADO);
+        assertThat(e.getTipo()).isEqualTo(TipoError.NO_HABILITADO);
         assertThat(e).hasMessage(Mensajes.ALUMNO_NO_HABILITADO);
         assertThat(regla(() -> gestor.iniciarSesionAlumno(new CredencialesAlumnoDTO(24817, "Otra2026"))).getTipo())
                 .as("con la contraseña incorrecta se informan credenciales incorrectas (paso 5 antes que el 6)")
-                .isEqualTo(Tipo.CREDENCIALES);
+                .isEqualTo(TipoError.CREDENCIALES);
     }
 
     @Test
@@ -121,7 +121,7 @@ class GestorAutenticacionImplTest {
     void cu13Alt5CredencialesIncorrectas() {
         when(administradorDAO.buscarPorNombreUsuario("admin.opina")).thenReturn(Optional.of(admin));
         ReglaNegocioException e = regla(() -> gestor.iniciarSesionAdministrador(new CredencialesAdminDTO("admin.opina", "Otra")));
-        assertThat(e.getTipo()).isEqualTo(Tipo.CREDENCIALES);
+        assertThat(e.getTipo()).isEqualTo(TipoError.CREDENCIALES);
         assertThat(e).hasMessage(Mensajes.CREDENCIALES_ADMIN_INCORRECTAS);
     }
 
@@ -144,7 +144,7 @@ class GestorAutenticacionImplTest {
         when(sesiones.validar("token-admin")).thenReturn(Optional.of(admin));
         ReglaNegocioException e = regla(() -> gestor.cambiarContrasenaInicial("token-admin",
                 new CambioContrasenaDTO(null, "admin", "admin")));
-        assertThat(e.getTipo()).isEqualTo(Tipo.VALIDACION);
+        assertThat(e.getTipo()).isEqualTo(TipoError.VALIDACION);
         assertThat(admin.requiereCambioContrasena()).isTrue();
         verify(administradorDAO, never()).actualizar(any());
     }
@@ -156,9 +156,9 @@ class GestorAutenticacionImplTest {
         when(sesiones.validar("token-camila")).thenReturn(Optional.of(camila));
         when(sesiones.validar("vencido")).thenReturn(Optional.empty());
         CambioContrasenaDTO c = new CambioContrasenaDTO(null, "Admin2027", "Admin2027");
-        assertThat(regla(() -> gestor.cambiarContrasenaInicial("token-admin", c)).getTipo()).isEqualTo(Tipo.CONFLICTO);
-        assertThat(regla(() -> gestor.cambiarContrasenaInicial("token-camila", c)).getTipo()).isEqualTo(Tipo.NO_HABILITADO);
-        assertThat(regla(() -> gestor.cambiarContrasenaInicial("vencido", c)).getTipo()).isEqualTo(Tipo.CREDENCIALES);
+        assertThat(regla(() -> gestor.cambiarContrasenaInicial("token-admin", c)).getTipo()).isEqualTo(TipoError.CONFLICTO);
+        assertThat(regla(() -> gestor.cambiarContrasenaInicial("token-camila", c)).getTipo()).isEqualTo(TipoError.NO_HABILITADO);
+        assertThat(regla(() -> gestor.cambiarContrasenaInicial("vencido", c)).getTipo()).isEqualTo(TipoError.CREDENCIALES);
     }
 
     @Test

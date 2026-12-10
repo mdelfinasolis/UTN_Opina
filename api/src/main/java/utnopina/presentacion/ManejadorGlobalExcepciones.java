@@ -2,6 +2,9 @@ package utnopina.presentacion;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,12 +32,13 @@ import utnopina.infraestructura.seguridad.ConfiguracionSeguridad;
 import utnopina.servicios.Mensajes;
 import utnopina.servicios.NoEncontradoException;
 import utnopina.servicios.ReglaNegocioException;
+import utnopina.servicios.TipoError;
 
 /**
  * Traduce las excepciones a respuestas HTTP con un {@link ErrorDTO} que lleva el mensaje que muestra el frontend.
  *
  * <ul>
- *   <li>{@link ReglaNegocioException}: 400, 401, 403, 409 o 422 según su {@link ReglaNegocioException.Tipo}.</li>
+ *   <li>{@link ReglaNegocioException}: 400, 401, 403, 409 o 422 según su {@link TipoError}.</li>
  *   <li>{@link NoEncontradoException}: 404.</li>
  *   <li>Errores de formato (Bean Validation, JSON mal formado, parámetros): 400 con un mensaje por campo.</li>
  *   <li>{@link CorreoNoDisponibleException}: 503 con el mensaje de CU01 y CU03.</li>
@@ -113,13 +117,33 @@ public class ManejadorGlobalExcepciones {
     }
 
     /**
+     * Restricciones de Bean Validation verificadas fuera de Spring MVC (por ejemplo, con {@code @Validated}
+     * a nivel de clase). Se responde igual que un error de formato, no como un error inesperado.
+     *
+     * @param e excepción
+     * @return error 400 con el formato requerido de cada parámetro
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorDTO> manejarRestricciones(ConstraintViolationException e) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        for (ConstraintViolation<?> v : e.getConstraintViolations()) {
+            String nombre = null;
+            for (Path.Node nodo : v.getPropertyPath()) {
+                nombre = nodo.getName();
+            }
+            agregar(errores, nombre, v.getMessage());
+        }
+        return error(HttpStatus.BAD_REQUEST, Mensajes.DATOS_INVALIDOS, errores);
+    }
+
+    /**
      * Cuerpo JSON ilegible o con un tipo incorrecto (por ejemplo, letras en el legajo).
      *
      * @param e excepción
      * @return error 400
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorDTO> manejarCuerpoIlegible(HttpMessageNotReadableException e) {
+    public ResponseEntity<ErrorDTO> manejarFormato(HttpMessageNotReadableException e) {
         Map<String, String> errores = new LinkedHashMap<>();
         if (e.getCause() instanceof MismatchedInputException m && !m.getPath().isEmpty()) {
             String campo = m.getPath().get(m.getPath().size() - 1).getFieldName();
