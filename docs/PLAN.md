@@ -1,0 +1,341 @@
+# UTN Opina — Plan de implementación
+
+> Estado: **Paso 0 (análisis), sin código todavía.**
+> Fuentes leídas completas: `UTN_Opina_Requerimientos.pdf/.docx` (RF01–RF39, RNF01–RNF15, glosario, matriz), `Especificaciones_Casos_de_Uso_UTN_Opina.pdf` (CU01–CU38), `UTN_Opina_Casos_de_Uso.pdf`, `UTN_Opina_Diagrama_de_Clases (4).pdf` (9 hojas), `UTN_Opina_DER (1).pdf` (2 hojas), `UTN_Opina_Diagrama_de_Despliegue (2).pdf` y `UTN Opina · Prototipo.html` (desempaquetado: pantalla *Alumno* y pantalla *Administrador*).
+> Prioridad ante contradicciones: **fichas de CU > requerimientos > diagrama de clases / DER > prototipo.**
+
+---
+
+## 1. Resumen de la arquitectura
+
+```
+Navegador ──HTTPS──▶ Nginx (prod) ──▶ frontend Next.js :3000  (App Router + TypeScript)
+                                  └─▶ api Spring Boot :8080 (/api/**) ──JDBC──▶ PostgreSQL 16 (utn_opina, 13 tablas)
+                                                               └──SMTP──▶ correo institucional (dev: Mailpit 1025 / web 8025)
+```
+
+### Backend (`/api`, Java 21, Spring Boot 3, Maven). Paquete raíz `utnopina` con los paquetes de la hoja 1
+
+| Paquete | Contenido |
+|---|---|
+| `presentacion` | `ControladorAcceso`, `ControladorPerfil`, `ControladorOpiniones`, `ControladorCargaOpinion`, `ControladorMisOpiniones`, `ControladorAccesoAdmin`, `ControladorAlumnos`, `ControladorCatalogo`, `ControladorPlanEstudio`, `ControladorCursada`, `ControladorAsignaciones`, `ControladorImportacion`, `FiltroSesion` (Intercepting Filter), `ManejadorGlobalExcepciones` (`@RestControllerAdvice`) |
+| `servicios` | `IGestorAutenticacion`, `IGestorCuenta`, `IGestorConsulta`, `IGestorOpinion`, `IGestorAlumno`, `IGestorCarrera`, `IGestorMateria`, `IGestorDocente`, `IGestorPlanEstudio`, `IGestorCursada`, `IGestorAsignacion`, `IGestorImportacion`, más las excepciones `ReglaNegocioException` y `NoEncontradoException` |
+| `servicios.impl` | `Gestor*Impl` (controladores GRASP) y `CalculadorValoracion` |
+| `dto` | los DTO de la hoja 3, con los mismos nombres y atributos |
+| `persistencia.dao` | `GenericDAO<T,ID>`, las 11 interfaces DAO y `DAOFactory` (Singleton + Abstract Factory) |
+| `persistencia.jpa` | `GenericDAOJPA<T,ID>` (con `EntityManager`), los 11 `*DAOJPA` y `DAOFactoryJPA` |
+| `dominio` | las entidades JPA y los enum de la hoja 2: `Usuario` (`@MappedSuperclass`), `Alumno`, `Administrador`, `Carrera`, `Materia`, `CarreraMateria`, `Docente`, `AsignacionDocente`, `MateriaEnCurso`, `Opinion`, `Respuesta` / `RespuestaPuntuada` / `RespuestaSiNo`, `Pregunta`, `TokenUnSoloUso` / `CodigoVerificacion` / `EnlaceRecuperacion`, `EstadoRegistro`, `EstadoCuenta`, `TipoPregunta` |
+| `infraestructura.seguridad` | `HasherContrasena` / `BCryptHasher` (costo 12), `ReglaContrasena` con 5 reglas (`LongitudRegla`, `MayusculaRegla`, `MinusculaRegla`, `NumeroRegla`, `SinEspaciosRegla`), `ValidadorContrasena`, `GeneradorToken`, `GestorSesion` (Singleton) y `Sesion` |
+| `infraestructura.correo` | `ServicioCorreo`, `ServicioCorreoInstitucionalAdapter` (Adapter), `ClienteCorreoInstitucional` (envuelve `JavaMailSender`) y `CorreoNoDisponibleException` |
+| `infraestructura.importacion` | `ImportadorDatos` (Template Method, `importar()` final) y sus 7 subclases, `ImportadorFactory`, `LectorArchivo` / `LectorCSV` / `LectorExcel` (Strategy), `LectorArchivoFactory`, `ArchivoTabular`, `Fila` y `TipoImportacion` |
+
+**Reglas:**
+- Los controladores solo validan el formato con Bean Validation y delegan en `IGestor*`.
+- La lógica de negocio vive solo en `Gestor*Impl`.
+- Los gestores obtienen los DAO con `DAOFactory.getInstancia().getXDAO()` y devuelven siempre DTO.
+- `DAOFactoryJPA` recibe el `EntityManager` compartido de Spring (proxy transaccional), así `@Transactional` funciona en los gestores. **No se usa `JpaRepository`.**
+
+**Sesión:**
+- `GestorSesion` guarda en memoria `token → Sesion` y vence las sesiones tras 30 minutos de inactividad (un `@Scheduled` llama a `expirarInactivas()`).
+- `FiltroSesion` lee `Authorization: Bearer <token>`, verifica el rol según la ruta (`/api/admin/**` → ADMINISTRADOR; `/api/perfil`, `/api/consultas`, `/api/opiniones`, `/api/mis-opiniones` → ALUMNO) y responde 401/403 con un `ErrorDTO`.
+
+**Errores:** `ManejadorGlobalExcepciones` traduce las excepciones a un `ErrorDTO {estado, mensaje, errores, fecha}`:
+- `ReglaNegocioException` → 409 o 422;
+- `NoEncontradoException` → 404;
+- validación → 400, con un mensaje por campo;
+- `CorreoNoDisponibleException` → 503.
+
+### Frontend (`/frontend`, Next.js App Router + TypeScript)
+
+- Cliente `fetch` tipado contra `NEXT_PUBLIC_API_URL`. El token de sesión se guarda en `sessionStorage`. Si la API responde 401, se borra la sesión y se redirige al ingreso que corresponde.
+- Estética del prototipo: azul marino `#0A1F44`, azul `#1B4F9C`, fondo `#F3F5F9`, Space Grotesk para títulos e Inter para texto, escala SVG de "arañas", diseño responsive.
+- Logo en `/frontend/public/logo-utn.png`.
+- Validación en el cliente con los mismos límites que el backend (`lib/validaciones.ts`).
+- Cada formulario tiene estados de carga, botones deshabilitados mientras se procesa y modales de confirmación.
+
+### Datos
+- `api/src/main/resources/db/schema.sql`: tablas, CHECK, UNIQUE e índices únicos parciales de la hoja 2 del DER.
+- `seed.sql` con datos de prueba.
+- Hibernate en modo `ddl-auto=validate`, para que falle si el mapeo no coincide con el DER.
+
+---
+
+## 2. Los 38 CU: endpoint REST y pantalla
+
+Convenciones:
+- Todas las rutas cuelgan de `/api`.
+- 🔓 = público, 🎓 = sesión de alumno, 🛠 = sesión de administrador.
+- Los listados del administrador devuelven `PaginaDTO` con `tamanio = 10` y se piden con `?pagina=0..n`.
+
+| CU | Nombre | Método y ruta | Gestor.método | Pantalla (frontend) |
+|---|---|---|---|---|
+| CU01 | Registrarse 🔓 | `POST /acceso/registro` → `POST /acceso/registro/{legajo}/verificacion` → `POST /acceso/registro/{legajo}/contrasena` | `IGestorCuenta.solicitarRegistro / verificarCodigo / definirContrasena` | `/` pestaña **Registrarse** (pasos 1 a 3) |
+| CU02 | Iniciar sesión como alumno 🔓 | `POST /acceso/ingreso` | `IGestorAutenticacion.iniciarSesionAlumno` | `/` pestaña **Iniciar sesión** |
+| CU03 | Restablecer contraseña 🔓 | `POST /acceso/restablecimiento` · `GET /acceso/restablecimiento/{enlace}` · `POST /acceso/restablecimiento/{enlace}` | `IGestorCuenta.solicitarRestablecimiento / validarEnlace* / restablecerContrasena` | `/restablecer` y `/restablecer/[enlace]` |
+| CU04 | Cerrar sesión 🎓🛠 | `POST /acceso/cierre` | `IGestorAutenticacion.cerrarSesion` | botón "Cerrar sesión" del encabezado del alumno y del menú lateral del administrador |
+| CU05 | Consultar perfil 🎓 | `GET /perfil` | `IGestorCuenta.consultarPerfil` | `/usuario` |
+| CU06 | Modificar contraseña 🎓 | `PUT /perfil/contrasena` | `IGestorCuenta.modificarContrasena` | `/usuario` (panel "Modificar contraseña") |
+| CU07 | Consultar materias 🎓 | `GET /consultas/carreras` · `GET /consultas/carreras/{idCarrera}/plan` · `GET /consultas/carreras/{idCarrera}/materias/{idMateria}/docentes` | `IGestorConsulta.listarCarreras / consultarPlan / listarDocentes` | `/opiniones` |
+| CU08 | Consultar valoración de docente 🎓 | `GET /consultas/carreras/{idCarrera}/materias/{idMateria}/docentes/{dni}/valoracion` | `IGestorConsulta.consultarValoracion` | `/opiniones/valoracion?carrera=&materia=&docente=` |
+| CU09 | Registrar opinión 🎓 | `GET /opiniones/materias-en-curso` · `GET /opiniones/docentes?idCarrera=&idMateria=` · `POST /opiniones` | `IGestorOpinion.listarMateriasEnCurso / listarDocentesParaOpinar / registrarOpinion` | `/cargar` (pasos Materia → Docente → Cuestionario) |
+| CU10 | Verificar opinión existente (include) | `GET /opiniones/existe?dniDocente=&idCarrera=&idMateria=`*, además de la verificación interna de `POST /opiniones` | `IGestorOpinion.verificarOpinionExistente` | `/cargar`, al elegir un docente |
+| CU11 | Consultar opiniones propias 🎓 | `GET /mis-opiniones/carreras`* · `GET /mis-opiniones?idCarrera=` | `IGestorOpinion.listarCarrerasConOpiniones* / consultarOpinionesPropias` | `/mis-opiniones` |
+| CU12 | Modificar opinión propia 🎓 | `PUT /mis-opiniones` (body `OpinionDTO` con `idOpinion`) | `IGestorOpinion.modificarOpinion` | `/mis-opiniones/[idOpinion]/modificar` |
+| CU13 | Iniciar sesión como administrador 🔓 | `POST /admin/acceso/ingreso` · `PUT /admin/acceso/contrasena-inicial` | `IGestorAutenticacion.iniciarSesionAdministrador / cambiarContrasenaInicial` | `/admin` (y su paso de cambio inicial) |
+| CU14 | Consultar alumnos 🛠 | `GET /admin/alumnos?legajo=&dni=&apellido=&idCarrera=&estado=&pagina=` | `IGestorAlumno.buscar` | `/admin/alumnos` |
+| CU15 | Dar de alta alumno 🛠 | `POST /admin/alumnos` | `IGestorAlumno.darDeAlta` | `/admin/alumnos`, modal "Dar de alta alumno" |
+| CU16 | Modificar alumno 🛠 | `PUT /admin/alumnos/{legajo}` | `IGestorAlumno.modificar` | `/admin/alumnos`, modal "Modificar alumno" |
+| CU17 | Desactivar alumno 🛠 | `POST /admin/alumnos/{legajo}/desactivacion` | `IGestorAlumno.desactivar` | `/admin/alumnos`, confirmación |
+| CU18 | Consultar carreras 🛠 | `GET /admin/carreras?texto=&estado=&pagina=` | `IGestorCarrera.buscar` | `/admin/carreras` |
+| CU19 | Dar de alta carrera 🛠 | `POST /admin/carreras` | `IGestorCarrera.darDeAlta` | `/admin/carreras`, modal |
+| CU20 | Modificar carrera 🛠 | `PUT /admin/carreras/{id}` | `IGestorCarrera.modificar` | `/admin/carreras`, modal |
+| CU21 | Desactivar carrera 🛠 | `POST /admin/carreras/{id}/desactivacion` | `IGestorCarrera.desactivar` | `/admin/carreras`, confirmación |
+| CU22 | Consultar materias registradas 🛠 | `GET /admin/materias?texto=&idCarrera=&estado=&pagina=` | `IGestorMateria.buscar` | `/admin/materias` |
+| CU23 | Dar de alta materia 🛠 | `POST /admin/materias` | `IGestorMateria.darDeAlta` | `/admin/materias`, modal |
+| CU24 | Modificar materia 🛠 | `PUT /admin/materias/{id}` | `IGestorMateria.modificar` | `/admin/materias`, modal |
+| CU25 | Desactivar materia 🛠 | `POST /admin/materias/{id}/desactivacion` | `IGestorMateria.desactivar` | `/admin/materias`, confirmación |
+| CU26 | Consultar docentes 🛠 | `GET /admin/docentes?dni=&texto=&estado=&pagina=` | `IGestorDocente.buscar` | `/admin/docentes` |
+| CU27 | Dar de alta docente 🛠 | `POST /admin/docentes` | `IGestorDocente.darDeAlta` | `/admin/docentes`, modal |
+| CU28 | Modificar docente 🛠 | `PUT /admin/docentes/{dni}` | `IGestorDocente.modificar` | `/admin/docentes`, modal |
+| CU29 | Desactivar docente 🛠 | `POST /admin/docentes/{dni}/desactivacion` | `IGestorDocente.desactivar` | `/admin/docentes`, confirmación |
+| CU30 | Asociar materia a carrera 🛠 | `POST /admin/plan-estudio` | `IGestorPlanEstudio.asociar` | `/admin/asociaciones`, formulario "Asociar materia a carrera" |
+| CU31 | Modificar asociación carrera-materia 🛠 | `GET /admin/plan-estudio/carreras/{idCarrera}`* · `PUT /admin/plan-estudio` | `IGestorPlanEstudio.listarAsociaciones / modificarAnio` | `/admin/asociaciones`, tabla y modal "Modificar año" |
+| CU32 | Registrar materia en curso de alumno 🛠 | `GET /admin/materias-en-curso/alumnos/{legajo}` · `POST /admin/materias-en-curso` | `IGestorCursada.buscarAlumnoActivo / registrarMateriaEnCurso` | `/admin/materias-en-curso`, botón "Registrar materia en curso" |
+| CU33 | Quitar materia en curso de alumno 🛠 | `GET /admin/materias-en-curso/alumnos/{legajo}/materias`* · `DELETE /admin/materias-en-curso/{id}` | `IGestorCursada.listarMateriasEnCurso / quitarMateriaEnCurso` | `/admin/materias-en-curso`, botón "Quitar materia en curso" |
+| CU34 | Asignar docente a materia 🛠 | `POST /admin/asignaciones` | `IGestorAsignacion.asignar` | `/admin/asignaciones`, formulario "Asignar docente a materia" |
+| CU35 | Desactivar asignación docente 🛠 | `GET /admin/asignaciones?idCarrera=&idMateria=`* · `POST /admin/asignaciones/{id}/desactivacion` | `IGestorAsignacion.listarActivas / desactivar` | `/admin/asignaciones`, sección "Desactivar asignación docente" |
+| CU36 | Importar datos desde archivo 🛠 | `POST /admin/importaciones` (multipart: `tipo`, `archivo`) | `IGestorImportacion.importar` | `/admin/importar` |
+| CU37 | Reactivar docente 🛠 | `POST /admin/docentes/{dni}/reactivacion` | `IGestorDocente.reactivar` | `/admin/docentes`, confirmación |
+| CU38 | Reactivar alumno 🛠 | `POST /admin/alumnos/{legajo}/reactivacion` | `IGestorAlumno.reactivar` | `/admin/alumnos`, confirmación |
+
+\* Endpoint o método que **no figura** en la hoja 8 del diagrama de clases y hace falta para cumplir la ficha. Se justifica en la sección 4.
+
+**Endpoints auxiliares de selección (🛠):** los formularios de las fichas necesitan listas completas y ordenadas alfabéticamente, que un listado paginado de 10 no resuelve.
+
+| Ruta | Devuelve | Lo usan |
+|---|---|---|
+| `GET /admin/carreras/todas` | todas las carreras | filtros de CU14 y CU22 |
+| `GET /admin/carreras/activas` | carreras activas | CU15, CU16, CU30, CU31, CU34, CU35 |
+| `GET /admin/materias/activas` | materias activas | CU30 |
+| `GET /admin/docentes/activos` | docentes activos, por apellido | CU34 |
+| `GET /admin/plan-estudio/carreras/{id}/materias-activas` | materias activas de una carrera | CU32, CU34, CU35 |
+
+---
+
+## 3. Trazabilidad RF → CU → endpoint → pantalla
+
+| RF | CU | Endpoint principal | Pantalla |
+|---|---|---|---|
+| RF01 | CU01 | `POST /api/acceso/registro` (+ `/verificacion`, `/contrasena`) | `/` → Registrarse |
+| RF02 | CU02 | `POST /api/acceso/ingreso` (y `ValidadorContrasena` en todas las altas de contraseña) | `/` → Iniciar sesión |
+| RF03 | CU02 | `SesionDTO.opcionesMenu` = Opiniones, Cargar opinión, Mis opiniones, Usuario | encabezado del alumno |
+| RF04 | CU03 | `POST /api/acceso/restablecimiento` (+ `/{enlace}`) | `/restablecer`, `/restablecer/[enlace]` |
+| RF05 | CU04 | `POST /api/acceso/cierre` | redirige a `/` o `/admin` |
+| RF06 | CU05 | `GET /api/perfil` | `/usuario` |
+| RF07 | CU06 | `PUT /api/perfil/contrasena` | `/usuario` |
+| RF08 | CU07 | `GET /api/consultas/carreras/{id}/plan`, `.../docentes` | `/opiniones` |
+| RF09 | CU08 | `GET /api/consultas/.../valoracion` | `/opiniones/valoracion` |
+| RF10 | CU09, CU10 | `POST /api/opiniones` | `/cargar` |
+| RF11 | CU10 | `GET /api/opiniones/existe` + chequeo en `POST /api/opiniones` | `/cargar` (aviso con enlace a Mis opiniones) |
+| RF12 | CU11 | `GET /api/mis-opiniones?idCarrera=` | `/mis-opiniones` |
+| RF13 | CU12 | `PUT /api/mis-opiniones` | `/mis-opiniones/[id]/modificar` |
+| RF14 | CU13 | `POST /api/admin/acceso/ingreso`, `PUT /api/admin/acceso/contrasena-inicial` | `/admin` |
+| RF15 | CU14 | `GET /api/admin/alumnos` | `/admin/alumnos` |
+| RF16 | CU15 | `POST /api/admin/alumnos` | `/admin/alumnos` |
+| RF17 | CU16 | `PUT /api/admin/alumnos/{legajo}` | `/admin/alumnos` |
+| RF18 | CU17 | `POST /api/admin/alumnos/{legajo}/desactivacion` | `/admin/alumnos` |
+| RF19 | CU18 | `GET /api/admin/carreras` | `/admin/carreras` |
+| RF20 | CU19 | `POST /api/admin/carreras` | `/admin/carreras` |
+| RF21 | CU20 | `PUT /api/admin/carreras/{id}` | `/admin/carreras` |
+| RF22 | CU21 | `POST /api/admin/carreras/{id}/desactivacion` | `/admin/carreras` |
+| RF23 | CU22 | `GET /api/admin/materias` | `/admin/materias` |
+| RF24 | CU23 | `POST /api/admin/materias` | `/admin/materias` |
+| RF25 | CU24 | `PUT /api/admin/materias/{id}` | `/admin/materias` |
+| RF26 | CU25 | `POST /api/admin/materias/{id}/desactivacion` | `/admin/materias` |
+| RF27 | CU26 | `GET /api/admin/docentes` | `/admin/docentes` |
+| RF28 | CU27 | `POST /api/admin/docentes` | `/admin/docentes` |
+| RF29 | CU28 | `PUT /api/admin/docentes/{dni}` | `/admin/docentes` |
+| RF30 | CU29 | `POST /api/admin/docentes/{dni}/desactivacion` | `/admin/docentes` |
+| RF31 | CU30 | `POST /api/admin/plan-estudio` | `/admin/asociaciones` |
+| RF32 | CU31 | `PUT /api/admin/plan-estudio` | `/admin/asociaciones` |
+| RF33 | CU32 | `POST /api/admin/materias-en-curso` | `/admin/materias-en-curso` |
+| RF34 | CU33 | `DELETE /api/admin/materias-en-curso/{id}` | `/admin/materias-en-curso` |
+| RF35 | CU34 | `POST /api/admin/asignaciones` | `/admin/asignaciones` |
+| RF36 | CU35 | `POST /api/admin/asignaciones/{id}/desactivacion` | `/admin/asignaciones` |
+| RF37 | CU36 | `POST /api/admin/importaciones` | `/admin/importar` |
+| RF38 | CU37 | `POST /api/admin/docentes/{dni}/reactivacion` | `/admin/docentes` |
+| RF39 | CU38 | `POST /api/admin/alumnos/{legajo}/reactivacion` | `/admin/alumnos` |
+
+| RNF | Cómo se cumple |
+|---|---|
+| RNF01 anonimato | Ningún DTO público (`DocenteMateriaDTO`, `ValoracionDTO`) incluye el legajo. `Opinion` guarda `legajo_alumno` solo para uso interno. Hay un test que lo verifica. |
+| RNF02 hash con salt | `BCryptHasher` con costo 12 |
+| RNF03 HTTPS | En producción, Nginx con TLS según el despliegue. En desarrollo, HTTP local (ver §4). |
+| RNF04 un solo uso y 15 minutos | `TokenUnSoloUso.estaVigente()` y `marcarUsado()`; `fecha_vencimiento = fecha_emision + 15 min` |
+| RNF05 30 minutos de inactividad | `GestorSesion` (`sesion.minutos-inactividad=30`) y redirección al ingreso en el frontend |
+| RNF06 y RNF07 rendimiento | consultas con índices, conteo agregado y pool HikariCP |
+| RNF08 responsive | layouts flex/grid del prototipo; menú lateral colapsable en el celular |
+| RNF11 dominio | `@Pattern` + CHECK del DER `LIKE '%@frsf.utn.edu.ar'` |
+| RNF12 español | toda la UI, los mensajes y la documentación |
+| RNF14 leyenda | en `/opiniones` y en la valoración, con el texto exacto de CU07 y CU08 |
+| RNF15 mínimo de 3 | `CalculadorValoracion.MINIMO_OPINIONES = 3` |
+| RNF09, RNF10, RNF13 | operativos o legales, fuera del código (ver §4) |
+
+---
+
+## 4. Inconsistencias, dudas y decisiones tomadas
+
+### 4.1 Entorno y material
+
+1. **No existe la carpeta `prototipo/` con capturas.** El prototipo es un único `UTN Opina · Prototipo.html` empaquetado con dos tableros interactivos (alumno y administrador). Lo desempaqueté y usé su HTML/CSS y su lógica como referencia visual, de textos y de navegación. Lo copiaré a `docs/prototipo/`.
+2. **El JDK instalado es el 23, no el 21.** Se compila con `<maven.compiler.release>21</maven.compiler.release>`, así que el bytecode y la API quedan en Java 21; los Dockerfile usan Temurin 21, como el despliegue. Recomiendo instalar Temurin 21.
+3. **Maven está instalado pero no en el PATH.** La carpeta real es `C:\Maven\apache-maven-3.10.0-bin\…` y el PATH apunta a `C:\Maven\apache-maven-3.10.0\bin`. Voy a usar la ruta completa y agregar **Maven Wrapper** (`mvnw`) para no depender del PATH.
+4. **La carpeta no es un repositorio Git.** Hago `git init`, creo `main` y `develop`, uso una rama `feature/*` por etapa con merge `--no-ff` a `develop` y al final merge a `main`. El repositorio va a ser **público en GitHub**: cuando el equipo pase la URL, se agrega el remoto `origin` y se suben `main` y `develop`.
+
+### 4.2 Contradicciones entre documentos
+
+5. **Desactivar un docente y sus asignaciones.** CU29 (paso 4) solo cambia el estado del docente, pero RF38 y CU37 dicen que, al reactivarlo, *"sus asignaciones anteriores **seguirán** inactivas"*, lo que supone que la desactivación las inactivó. **Decisión:** `GestorDocenteImpl.desactivar` también desactiva todas las asignaciones activas del docente (con `fecha_baja = hoy`). Por eso `GestorDocenteImpl` recibe además `AsignacionDocenteDAO` (en la hoja 5 solo tiene `docenteDAO`).
+6. **Unicidad de los códigos de 6 dígitos.** El DER pone `UNIQUE(valor)` en `token_un_solo_uso` y los códigos de verificación son de 6 dígitos, así que puede haber colisiones con el tiempo. **Decisión:** `GeneradorToken` vuelve a generar el código mientras `TokenDAO.buscarPorValor` encuentre uno existente. Respeto el DER y lo dejo anotado como limitación de escala (un millón de valores posibles).
+7. **CU01: definir la contraseña sin probar que se verificó el código.** `definirContrasena(legajo, c)` (hoja 5) solo recibe el legajo. **Decisión:** `verificarCodigo` marca el código como usado (un solo uso, RNF04), y `definirContrasena` exige que exista un `CodigoVerificacion` del alumno ya usado y todavía dentro de sus 15 minutos, con la cuenta pendiente de activación. Si no, responde "El código se encuentra vencido. Te enviaremos uno nuevo".
+8. **CU01, paso 11 (código vencido):** se envía un código nuevo **y** se informa el error. El gestor emite el nuevo código sin revertirlo (`noRollbackFor = ReglaNegocioException` en ese método) y lanza la excepción con el mensaje de la ficha. Si el código ingresado no existe, es de otro alumno o ya se usó → "El código ingresado es incorrecto".
+9. **CU13, primer ingreso del administrador.** `SesionDTO` (hoja 3) no indica si hay que cambiar la contraseña inicial, y `cambiarContrasenaInicial(token, c)` necesita un token. **Decisión:** agrego `primerIngreso: boolean` a `SesionDTO`. Mientras esté pendiente, `FiltroSesion` solo permite `PUT /admin/acceso/contrasena-inicial` y `POST /acceso/cierre` con ese token.
+10. **CU03, validar el enlace al abrirlo (paso 9)** antes de mostrar el formulario. No hay método para eso en `IGestorCuenta`. **Decisión:** agrego `validarEnlace(enlace): void` y `GET /acceso/restablecimiento/{enlace}`; `restablecerContrasena` vuelve a validarlo.
+11. **CU10 desde la interfaz.** El prototipo y la ficha CU09 (paso 7) verifican la opinión existente **al elegir el docente**, antes de mostrar el cuestionario, pero `ControladorCargaOpinion` no expone esa verificación. **Decisión:** agrego `GET /opiniones/existe`, que delega en `IGestorOpinion.verificarOpinionExistente` (el método ya está en la hoja 5). `registrarOpinion` también la invoca, como «include».
+12. **CU11: carreras con opiniones.** El paso 2 pide listar las carreras en las que el alumno opinó y ningún método lo hace. **Decisión:** agrego `IGestorOpinion.listarCarrerasConOpiniones(legajo): List<CarreraDTO>` y `GET /mis-opiniones/carreras`.
+13. **CU31: nombre de la materia.** El paso 4 muestra el nombre, pero `AsociacionCarreraMateriaDTO` no lo tiene. **Decisión:** agrego `materia: String` y `materiaActiva: boolean`, de solo lectura.
+14. **Rutas de listado que faltan en la hoja 8:**
+    - `GET /admin/plan-estudio/carreras/{id}` (CU31),
+    - `GET /admin/materias-en-curso/alumnos/{legajo}/materias` (CU33),
+    - `GET /admin/asignaciones?…` (CU35).
+
+    Los métodos ya existen en las interfaces de la hoja 5; solo se exponen.
+15. **Listas completas para los formularios** (§2, endpoints auxiliares). Se agregan:
+    - `IGestorCarrera.listarActivas()` y `listarTodas()`,
+    - `IGestorMateria.listarActivas()`,
+    - `IGestorDocente.listarActivos()`,
+    - `MateriaDAO.listarActivas()`.
+
+    Sin estos métodos no se pueden cumplir los selects de las fichas, que piden listas completas y en orden alfabético.
+16. **CU04 para el administrador.** `cerrarSesion` solo está en `ControladorAcceso` (`/api/acceso`). **Decisión:** el mismo `POST /api/acceso/cierre` sirve para los dos roles, porque cierra la sesión del token recibido.
+17. **Importadores y nombres.** Los archivos de CU36 identifican carreras y materias **por nombre**, pero los importadores (hoja 7) solo conocen su `IGestor*`. **Decisión:** en `validarFila()` cada importador resuelve los nombres a ids con consultas de solo lectura (`DAOFactory.getInstancia().getCarreraDAO().buscarActivaPorNombre(…)`), y en `registrarFila()` delega en el gestor de la carga individual. Así todas las reglas de unicidad y estado son las mismas. Cada fila se registra en su propia transacción, para que una fila rechazada no impida las válidas.
+18. **Herencia sin discriminador.** `Respuesta` tiene dos subclases y una sola tabla (`respuesta`), pero el DER no incluye columna discriminadora. **Decisión:** `SINGLE_TABLE` con `@DiscriminatorFormula("CASE WHEN valor_si_no IS NULL THEN 'PUNTUACION' ELSE 'SI_NO' END")`, sin columnas extra. En cambio, `TokenUnSoloUso` usa la columna `tipo` del DER como discriminador.
+19. **`Usuario`.** En la hoja 2 es una entidad abstracta, pero el DER no tiene tabla `usuario`. **Decisión:** `@MappedSuperclass` con `contrasenaHash`.
+
+### 4.3 Ficha de CU vs. prototipo (gana la ficha)
+
+20. **Mensajes de confirmación.** El prototipo incluye el nombre ("¿Confirmás la desactivación de Luna, Federico?…") y en CU33 agrega "Sus opiniones no se eliminan.". **Uso los textos exactos de las fichas**, y muestro el nombre del registro como título del modal, fuera del mensaje.
+21. **Mis opiniones.** El prototipo muestra todas las opiniones juntas, con la carrera fija. Sigo CU11: carrera → años (solo los que tienen opiniones) → materia → docentes → respuestas. Mantengo la estética del prototipo.
+22. **Opinión que no se puede modificar.** El prototipo muestra "Esta opinión no puede modificarse porque el docente no tiene una asignación activa…". La ficha solo oculta el botón "Modificar". **Decisión:** oculto el botón y muestro una nota informativa más general ("Esta opinión no puede modificarse porque la carrera, la materia o el docente están inactivos o el docente no tiene una asignación activa en esta materia y carrera."), porque el motivo puede ser cualquiera de las cuatro condiciones de RF13.
+23. **"Descargar plantilla" en Importar datos.** Está en el prototipo pero no en RF37 ni en CU36. **No se implementa** (decisión del equipo). La pantalla de importación tiene solo lo que dicen CU36 y el diagrama de clases: tipo de datos, archivo, "Importar", "Cancelar" y el resumen de filas registradas y rechazadas. La tabla de columnas requeridas del prototipo se muestra solo como texto de ayuda, porque CU36 (observaciones) define esas columnas.
+24. **Nombres de las columnas de importación.** Los documentos las describen en prosa; el prototipo da los encabezados exactos, y adopto esos: `legajo,dni,nombre,apellido,correo_institucional,carreras` · `nombre` · `nombre,descripcion` · `dni,nombre,apellido` · `carrera,materia,anio_plan` · `legajo_alumno,carrera,materia` · `dni_docente,carrera,materia`. El encabezado se compara sin distinguir mayúsculas y sin BOM. El **número de fila** es la fila física del archivo, con el encabezado como fila 1 (como en Excel).
+25. **Cantidad de opiniones del docente.** El prototipo la muestra en la tarjeta. Para no debilitar RNF15, la muestro **solo** cuando hay 3 o más; con menos, aparece "Sin opiniones suficientes".
+26. **Títulos de las preguntas Sí/No en la valoración.** El prototipo los abrevia. **Decisión:** uso el texto de la pregunta guardado en la tabla `pregunta`. Para las preguntas puntuadas uso `pregunta.caracteristica`, cargada con los nombres del prototipo: "Claridad al explicar", "Trato y predisposición", "Dinámica de las clases", "Adecuación de las explicaciones" y "Nivel de exigencia".
+
+### 4.4 Ambigüedades resueltas con el criterio más coherente con las fichas
+
+27. **CU07, docentes "asociados" a una materia y carrera:** los que tienen **alguna** asignación (activa o inactiva) en esa combinación, para permitir la consulta histórica (RF08). La leyenda "Inactivo" depende del `estado` del docente.
+28. **CU05:** se listan todas las carreras del alumno, y las inactivas llevan la leyenda "(Inactiva)".
+29. **Comparación de nombres únicos** (carreras y materias activas): sin distinguir mayúsculas y sin espacios sobrantes en el gestor. El índice parcial del DER se crea tal cual, sobre `nombre`.
+30. **Filtros de texto** (apellido, nombre): búsqueda parcial sin distinguir mayúsculas. Legajo y DNI, coincidencia exacta.
+31. **Orden de los listados:**
+    - alumnos y docentes, por apellido y nombre;
+    - carreras y materias, por nombre.
+
+    Todos con collation en español.
+32. **Mensajes de formato "debajo de cada campo":** las fichas no dan el texto exacto, solo dicen que se muestra "el formato requerido". Se define un texto por campo a partir de la descripción de la ficha. Por ejemplo:
+    - legajo: "Ingresá un número entero de 1 a 99999.";
+    - DNI: "Ingresá 8 dígitos, sin puntos.";
+    - correo: "Ingresá un correo del dominio @frsf.utn.edu.ar (máximo 100 caracteres).";
+    - nombre y apellido: "Solo letras y espacios, hasta 100 caracteres.";
+    - contraseña: "Entre 8 y 64 caracteres, con al menos una mayúscula, una minúscula y un número, sin espacios.";
+    - confirmación: "Las contraseñas no coinciden.";
+    - campo obligatorio: "Este campo es obligatorio.".
+
+    El backend usa los mismos textos.
+33. **Mensajes que no figuran en las fichas** (casos que la UI ya impide, pero que la API también tiene que validar), por ejemplo:
+    - "La materia seleccionada no se encuentra en curso.";
+    - "El docente no tiene una asignación activa en esta materia y carrera.";
+    - "La opinión no puede modificarse.";
+    - "Tu sesión expiró por inactividad. Iniciá sesión nuevamente." (RNF05).
+
+    Los dejo en una lista propia, separada de los textos de las fichas.
+34. **CU32 y CU33:**
+    - "El alumno no posee carreras activas asociadas" se informa en CU32 después de buscar al alumno;
+    - CU33 no exige carreras activas, porque puede haber materias en curso de una carrera que se desactivó.
+35. **Desactivar una carrera o una materia** no toca las asignaciones ni las materias en curso, porque las fichas no lo piden. Igual quedan fuera de CU09 y CU12, que exigen carrera y materia activas.
+36. **Legajo con ceros a la izquierda** ("01000" = 1000): el frontend y el backend lo convierten a número antes de validar.
+37. **Enlace de recuperación:** `${app.frontend-url}/restablecer/{token}`, con un token seguro de 64 caracteres hexadecimales (cabe en `VARCHAR(64)`).
+38. **Sesiones en memoria** (`GestorSesion` Singleton, como en el diagrama): se pierden si se reinicia la API. Es aceptable con una sola instancia, como en el despliegue.
+39. **HTTPS (RNF03), backups (RNF10), disponibilidad (RNF09) y Ley 25.326 (RNF13):**
+    - en desarrollo se trabaja con HTTP local;
+    - el `docker-compose.yml` de producción con Nginx y TLS se incluye **solo si llego a probarlo**; si no, queda indicado como pendiente;
+    - RNF09, RNF10 y RNF13 son operativos o legales y quedan documentados, no implementados.
+40. **Dependencias que no están en el stack obligatorio pero se necesitan:**
+    - Apache POI, para leer .xlsx (CU36);
+    - Apache Commons CSV;
+    - `spring-security-crypto`, solo para BCrypt, sin Spring Security completo, porque la seguridad la resuelven `FiltroSesion` y `GestorSesion` como en el diagrama;
+    - Mockito y JaCoCo.
+
+---
+
+## 5. Datos de prueba previstos (`seed.sql`)
+
+| Dato | Contenido |
+|---|---|
+| Administrador | `admin.opina`, primer ingreso pendiente, contraseña inicial documentada en el README |
+| Alumnos | activo con cuenta activa (Herrera, Camila, 24817, 2 carreras); activo con cuenta pendiente (para CU01); inactivo (Quiroga, Nicolás, para CU38 y el rechazo de CU02); varios más para la paginación (más de 10) |
+| Carreras | ISI, Industrial, Civil, Eléctrica y la Tecnicatura en Programación inactiva |
+| Materias | las del prototipo, con "Sistemas de Gestión" inactiva y descripciones en algunas; una carrera sin materias (para CU07 alt. 4) |
+| Docentes | con 3 o más opiniones, con menos de 3 y uno inactivo (Benítez, Hugo) |
+| Asignaciones | activas e inactivas, incluido el caso "asignación desactivada y luego reasignada" (CU12, observación) |
+| Materias en curso | de Camila, incluida una con un docente sobre el que ya opinó (para CU10) |
+| Preguntas y opiniones | las 7 preguntas; opiniones de ejemplo de varios alumnos |
+
+---
+
+## 6. Etapas y verificación
+
+| # | Rama | Etapa | Verificación antes de pasar a la siguiente |
+|---|---|---|---|
+| 1 | `feature/estructura` | Repo, `.gitignore`, `docker-compose.dev.yml` (PostgreSQL 16 y Mailpit), esqueleto Maven y Next.js, diagramas en `/docs` | `docker compose up`, `mvn verify` vacío, `npm run build` |
+| 2 | `feature/dominio-dao` | Entidades, `schema.sql` y DAO + `DAOFactory` | la API arranca con `ddl-auto=validate` contra el schema |
+| 3 | `feature/seguridad-sesion-correo` | CU01–CU06 y CU13, `FiltroSesion`, Mailpit | curl de registro (código visto en Mailpit), ingreso, restablecimiento, perfil, cambio inicial del administrador |
+| 4 | `feature/consulta-opiniones` | CU07 y CU08, `CalculadorValoracion` | curl con docentes de más y de menos de 3 opiniones |
+| 5 | `feature/registro-opiniones` | CU09–CU12 | curl: alta, duplicado, modificación permitida y bloqueada |
+| 6 | `feature/abm-admin` | CU14–CU35, CU37, CU38 | curl de cada CU y de sus flujos alternativos |
+| 7 | `feature/importacion` | CU36 | CSV y XLSX con filas válidas y rechazadas, archivo de más de 5 MB, columnas faltantes |
+| 8 | `feature/frontend` | todas las pantallas | `npm run build` y recorrido en el navegador |
+| 9 | `feature/tests` | JUnit 5 + Mockito, 80% o más en `GestorOpinionImpl`, `GestorCuentaImpl` y `CalculadorValoracion` (y `ValidadorContrasena`) | `mvn test` en verde y reporte JaCoCo en `api/target/site/jacoco/index.html` |
+| 10 | `feature/readme-seed` | README completo y `seed.sql` final | recorrido de los 38 CU con el seed; `PLAN.md` actualizado con lo hecho y lo probado |
+
+Commits con Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`), uno o más por etapa.
+
+---
+
+## 7. Cambios al diseño (aprobados, a incorporar al diagrama de clases)
+
+Son los únicos agregados al diagrama de clases. Todo lo demás se implementa con los nombres y firmas de las hojas 1 a 9.
+
+| # | Clase (paquete) | Firma agregada o modificada | Motivo |
+|---|---|---|---|
+| D1 | `SesionDTO` (`dto`) | `+ primerIngreso: boolean` | CU13, alt. 6: el frontend tiene que saber que debe pedir el cambio de la contraseña inicial antes de mostrar el panel. Mientras sea `true`, `FiltroSesion` solo admite el cambio inicial y el cierre de sesión. |
+| D2 | `IGestorCuenta` (`servicios`) y `GestorCuentaImpl` | `+ validarEnlace(enlace: String): void` | CU03, paso 9: verificar que el enlace es válido y está vigente **al abrirlo**, antes de mostrar el formulario. |
+| D3 | `ControladorAcceso` (`presentacion`) | `+ validarEnlace(enlace: String): ResponseEntity<Void>` → `GET /api/acceso/restablecimiento/{enlace}` | Expone D2. |
+| D4 | `TokenDAO` (`persistencia.dao`) y `TokenDAOJPA` | `+ buscarUltimoPorAlumno(legajo: Integer, tipo: String): Optional<TokenUnSoloUso>` | CU01, decisión 5: `definirContrasena` exige un código de verificación ya validado y todavía vigente, para que nadie pueda definir la contraseña de otro alumno solo con su legajo. |
+| D5 | `ControladorCargaOpinion` (`presentacion`) | `+ verificarOpinionExistente(dniDocente: String, idCarrera: Long, idMateria: Long): ResponseEntity<Boolean>` → `GET /api/opiniones/existe` | CU09, paso 7, y CU10: la verificación se hace al elegir el docente, antes de mostrar el cuestionario. Delega en `IGestorOpinion.verificarOpinionExistente`, que ya existe. |
+| D6 | `IGestorOpinion` (`servicios`) y `GestorOpinionImpl` | `+ listarCarrerasConOpiniones(legajo: Integer): List<CarreraDTO>` | CU11, paso 2: el select de carrera muestra solo las carreras en las que el alumno tiene opiniones. |
+| D7 | `ControladorMisOpiniones` (`presentacion`) | `+ listarCarreras(): ResponseEntity<List<CarreraDTO>>` → `GET /api/mis-opiniones/carreras` | Expone D6. |
+| D8 | `AsociacionCarreraMateriaDTO` (`dto`) | `+ materia: String`, `+ materiaActiva: boolean` (solo lectura) | CU31, paso 4: se muestra el nombre de la materia. CU32, CU34 y CU35 filtran las materias activas. |
+| D9 | `IGestorPlanEstudio` (`servicios`) y `GestorPlanEstudioImpl` | `+ listarMateriasActivas(idCarrera: Long): List<AsociacionCarreraMateriaDTO>` | CU32 (paso 8), CU34 (paso 4) y CU35 (paso 4): "materias activas asociadas a la carrera seleccionada". |
+| D10 | `ControladorPlanEstudio` (`presentacion`) | `+ listarAsociaciones(idCarrera: Long): ResponseEntity<List<AsociacionCarreraMateriaDTO>>` → `GET /api/admin/plan-estudio/carreras/{idCarrera}`; `+ listarMateriasActivas(idCarrera: Long): ResponseEntity<List<AsociacionCarreraMateriaDTO>>` → `GET /api/admin/plan-estudio/carreras/{idCarrera}/materias-activas` | Expone `IGestorPlanEstudio.listarAsociaciones` (que ya existe, CU31) y D9. |
+| D11 | `ControladorCursada` (`presentacion`) | `+ listarMateriasEnCurso(legajo: Integer): ResponseEntity<List<MateriaEnCursoDTO>>` → `GET /api/admin/materias-en-curso/alumnos/{legajo}/materias` | CU33, paso 6. Expone `IGestorCursada.listarMateriasEnCurso`, que ya existe. |
+| D12 | `ControladorAsignaciones` (`presentacion`) | `+ listarActivas(idCarrera: Long, idMateria: Long): ResponseEntity<List<AsignacionDTO>>` → `GET /api/admin/asignaciones?idCarrera=&idMateria=` | CU35, paso 6. Expone `IGestorAsignacion.listarActivas`, que ya existe. |
+| D13 | `IGestorCarrera` (`servicios`) y `GestorCarreraImpl` | `+ listarActivas(): List<CarreraDTO>`, `+ listarTodas(): List<CarreraDTO>` | Selects completos y en orden alfabético: carreras activas en CU15, CU16, CU30, CU31, CU34 y CU35; todas las carreras en los filtros de CU14 y CU22. |
+| D14 | `IGestorMateria` (`servicios`) y `GestorMateriaImpl` | `+ listarActivas(): List<MateriaDTO>` | CU30, paso 2: select con todas las materias activas. |
+| D15 | `MateriaDAO` (`persistencia.dao`) y `MateriaDAOJPA` | `+ listarActivas(): List<Materia>` | Da soporte a D14 (`CarreraDAO` y `DocenteDAO` ya tienen su equivalente). |
+| D16 | `IGestorDocente` (`servicios`) y `GestorDocenteImpl` | `+ listarActivos(): List<DocenteDTO>` | CU34, paso 4: select con todos los docentes activos, por apellido. |
+| D17 | `ControladorCatalogo` (`presentacion`) | `+ listarCarrerasActivas()`, `+ listarCarrerasTodas()`, `+ listarMateriasActivas()`, `+ listarDocentesActivos()`, todas `ResponseEntity<List<…>>` → `GET /api/admin/carreras/activas`, `/carreras/todas`, `/materias/activas`, `/docentes/activos` | Exponen D13, D14 y D16. |
+| D18 | `GestorDocenteImpl` (`servicios.impl`) | `- asignacionDAO: AsignacionDocenteDAO`; `desactivar(dniDocente)` también desactiva las asignaciones activas del docente | Decisión 1 (RF38 y CU37): al reactivar un docente, "sus asignaciones anteriores seguirán inactivas". |
+| D19 | `AsignacionDocenteDAO` (`persistencia.dao`) y `AsignacionDocenteDAOJPA` | `+ listarActivasPorDocente(dniDocente: String): List<AsignacionDocente>` | Da soporte a D18. |
+
+Aclaración que no cambia el diseño: CU04 para el administrador usa el mismo `ControladorAcceso.cerrarSesion` (`POST /api/acceso/cierre`), que cierra la sesión del token recibido sin importar el rol.

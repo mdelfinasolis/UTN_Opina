@@ -1,0 +1,31 @@
+# Originales de diseño entregados en la raíz (las copias versionadas están en docs/diseno y docs/prototipo)
+/UTN_Opina_*.pdf
+/UTN_Opina_*.docx
+/Especificaciones_Casos_de_Uso_UTN_Opina.pdf
+/UTN Opina · Prototipo.html
+
+# Backend (Maven)
+api/target/
+!api/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# Frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+frontend/.env*.local
+
+# IDE / SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
