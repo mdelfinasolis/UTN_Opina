@@ -2,6 +2,9 @@ package utnopina.presentacion;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -109,6 +112,26 @@ public class ManejadorGlobalExcepciones {
                 String nombre = resultado.getMethodParameter().getParameterName();
                 resultado.getResolvableErrors().forEach(r -> agregar(errores, nombre, r.getDefaultMessage()));
             }
+        }
+        return error(HttpStatus.BAD_REQUEST, Mensajes.DATOS_INVALIDOS, errores);
+    }
+
+    /**
+     * Restricciones de Bean Validation verificadas fuera de Spring MVC (por ejemplo, con {@code @Validated}
+     * a nivel de clase). Se responde igual que un error de formato, no como un error inesperado.
+     *
+     * @param e excepción
+     * @return error 400 con el formato requerido de cada parámetro
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorDTO> manejarRestricciones(ConstraintViolationException e) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        for (ConstraintViolation<?> v : e.getConstraintViolations()) {
+            String nombre = null;
+            for (Path.Node nodo : v.getPropertyPath()) {
+                nombre = nodo.getName();
+            }
+            agregar(errores, nombre, v.getMessage());
         }
         return error(HttpStatus.BAD_REQUEST, Mensajes.DATOS_INVALIDOS, errores);
     }

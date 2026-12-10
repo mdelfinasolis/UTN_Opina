@@ -36,8 +36,10 @@ public class OpinionDAOJPA extends GenericDAOJPA<Opinion, Long> implements Opini
 
     @Override
     public List<Opinion> listarPorCombinacion(String dniDocente, Long idCarrera, Long idMateria) {
-        return em.createQuery("select distinct o from Opinion o left join fetch o.respuestas r"
-                        + " left join fetch r.pregunta where" + COMBINACION, Opinion.class)
+        return em.createQuery("select distinct o from Opinion o join fetch o.docente"
+                        + " join fetch o.carreraMateria cmf join fetch cmf.carrera join fetch cmf.materia"
+                        + " left join fetch o.respuestas r left join fetch r.pregunta where" + COMBINACION
+                        + " order by o.id", Opinion.class)
                 .setParameter("dni", dniDocente)
                 .setParameter("idCarrera", idCarrera)
                 .setParameter("idMateria", idMateria)

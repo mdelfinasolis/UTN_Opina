@@ -72,7 +72,26 @@ public final class Mensajes {
     /** CU06, paso 7. */
     public static final String CONTRASENA_MODIFICADA = "Tu contraseña fue modificada correctamente";
 
+    // ---- CU07 y CU08 Consulta de opiniones
+    /** CU07, alt. 4.1. */
+    public static final String CARRERA_SIN_MATERIAS = "La carrera seleccionada no posee materias registradas";
+    /** CU07, paso 6 (lo muestra el frontend cuando la lista de docentes está vacía). */
+    public static final String SIN_DOCENTES_ASOCIADOS = "No hay docentes asociados a esta materia";
+    /** CU07, paso 6 (scoring con menos de 3 opiniones; lo muestra el frontend). */
+    public static final String SIN_OPINIONES_SUFICIENTES = "Sin opiniones suficientes";
+    /** CU08, paso 3 (menos de 3 opiniones, RNF15). */
+    public static final String VALORACION_INSUFICIENTE = "Aún no hay suficientes opiniones para mostrar una valoración";
+    /** CU07, paso 6, y CU08, paso 3 (RNF14; la muestra el frontend). */
+    public static final String LEYENDA_VALORACIONES = "Las valoraciones representan opiniones de estudiantes y no "
+            + "constituyen una evaluación institucional del desempeño docente";
+
     // ---- Mensajes que no figuran en las fichas (decisión 33)
+    /** CU07 y CU08: la carrera pedida no existe. */
+    public static final String CARRERA_NO_ENCONTRADA = "La carrera seleccionada no existe.";
+    /** CU07 y CU08: la materia no está asociada a la carrera. */
+    public static final String MATERIA_NO_ASOCIADA = "La materia seleccionada no pertenece a la carrera.";
+    /** CU08, precondición: el docente no tiene ninguna asignación en esa materia y carrera. */
+    public static final String DOCENTE_NO_ASOCIADO = "El docente no está asociado a la materia y carrera seleccionadas.";
     /** Sesión vencida o inexistente (RNF05). */
     public static final String SESION_EXPIRADA = "Tu sesión expiró por inactividad. Iniciá sesión nuevamente.";
     /** Pedido sin token a una ruta protegida. */
