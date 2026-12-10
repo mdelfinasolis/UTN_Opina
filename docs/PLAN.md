@@ -199,7 +199,7 @@ Convenciones:
 
 ### 4.2 Contradicciones entre documentos
 
-5. **Desactivar un docente y sus asignaciones.** CU29 (paso 4) solo cambia el estado del docente, pero RF38 y CU37 dicen que, al reactivarlo, *"sus asignaciones anteriores **seguirán** inactivas"*, lo que supone que la desactivación las inactivó. **Decisión:** `GestorDocenteImpl.desactivar` también desactiva todas las asignaciones activas del docente (con `fecha_baja = hoy`). Por eso `GestorDocenteImpl` recibe además `AsignacionDocenteDAO` (en la hoja 5 solo tiene `docenteDAO`).
+5. **Desactivar un docente y sus asignaciones.** CU29 (paso 4) solo cambia el estado del docente, pero RF38 y CU37 dicen que, al reactivarlo, *"sus asignaciones anteriores **seguirán** inactivas"*, lo que supone que la desactivación las inactivó. **Decisión:** `GestorDocenteImpl.desactivar` también desactiva todas las asignaciones activas del docente (con `fecha_baja = hoy`). Por eso `GestorDocenteImpl` recibe además `AsignacionDocenteDAO` (en la hoja 5 solo tiene `docenteDAO`). **Resuelta en el diseño:** la versión actual de RF30 y de la ficha CU29 (paso 4 y postcondición) ya lo dice.
 6. **Unicidad de los códigos de 6 dígitos.** El DER pone `UNIQUE(valor)` en `token_un_solo_uso` y los códigos de verificación son de 6 dígitos, así que puede haber colisiones con el tiempo. **Decisión:** `GeneradorToken` vuelve a generar el código mientras `TokenDAO.buscarPorValor` encuentre uno existente. Respeto el DER y lo dejo anotado como limitación de escala (un millón de valores posibles).
 7. **CU01: definir la contraseña sin probar que se verificó el código.** `definirContrasena(legajo, c)` (hoja 5) solo recibe el legajo. **Decisión:** `verificarCodigo` marca el código como usado (un solo uso, RNF04), y `definirContrasena` exige que exista un `CodigoVerificacion` del alumno ya usado y todavía dentro de sus 15 minutos, con la cuenta pendiente de activación. Si no, responde "El código se encuentra vencido. Te enviaremos uno nuevo".
 8. **CU01, paso 11 (código vencido):** se envía un código nuevo **y** se informa el error. El gestor emite el nuevo código sin revertirlo (`noRollbackFor = ReglaNegocioException` en ese método) y lanza la excepción con el mensaje de la ficha. Si el código ingresado no existe, es de otro alumno o ya se usó → "El código ingresado es incorrecto".
@@ -299,7 +299,26 @@ Convenciones:
 43. **BCrypt y contraseñas largas.** BCrypt considera solo los primeros 72 bytes, y 64 caracteres con tildes o ñ pueden ocupar hasta 128 bytes en UTF-8. `BCryptHasher` aplica SHA-256 (Base64) antes de BCrypt solo cuando la contraseña supera 72 bytes. Las demás usan BCrypt estándar, así que los hash del seed se generan con cualquier implementación de BCrypt.
 44. **Cuenta del administrador.** `InicializadorAdministrador` la crea al iniciar la API si no hay ninguna (`ADMIN_USUARIO` / `ADMIN_CONTRASENA_INICIAL`, por defecto `admin.opina` / `Inicial2026`), con primer ingreso pendiente. `seed.sql` también la inserta, con el hash de esa misma contraseña, para que la base de prueba sea completa y repetible.
 45. **Sesión del administrador en el primer ingreso.** Al ingresar se abre la sesión, porque `cambiarContrasenaInicial(token, c)` necesita un token, y `SesionDTO.primerIngreso = true`. Mientras no cambie la contraseña, `FiltroSesion` rechaza con 403 ("Por seguridad, debés cambiar la contraseña inicial") todo `/api/admin/**` salvo `PUT /api/admin/acceso/contrasena-inicial`. El cierre de sesión es público. Después del cambio, la misma sesión accede al panel (CU13, alt. 6.5).
-46. **Pendiente para la etapa 6:** al desactivar un alumno (CU17), cerrar sus sesiones abiertas. Si no, podría seguir usando el sistema hasta 30 minutos, aunque RF02 solo permite el ingreso a alumnos activos. Se agrega `GestorSesion.cerrarSesionesDe(usuario)` y se registra como D25.
+46. **Cerrar las sesiones del alumno desactivado (D25).** Al desactivar un alumno (CU17) se cierran sus sesiones abiertas; si no, podría seguir usando el sistema hasta 30 minutos, aunque RF02 solo permite el ingreso a alumnos activos. `GestorSesion.cerrarSesionesDe(legajo: Integer)` ya está implementado y probado (etapa 4); `GestorAlumnoImpl` lo invoca en la etapa 6.
+
+### 4.6 Decisiones de la etapa 4 (consulta de opiniones)
+
+47. **Menos de 3 opiniones en CU08 → 422 con el mensaje de la ficha.** `ValoracionDTO` (hoja 3) no tiene campos opcionales, a diferencia de `DocenteMateriaDTO.scoringGeneral [0..1]`. `CalculadorValoracion.calcular` lanza `ReglaNegocioException` con "Aún no hay suficientes opiniones para mostrar una valoración", y la respuesta no lleva **ningún** dato parcial (ni promedios ni cantidades). El frontend muestra el mensaje en el lugar de la valoración y el CU termina. CU07, alt. 4 ("La carrera seleccionada no posee materias registradas") también es 422: el frontend vuelve al paso 2.
+48. **Listado de docentes con menos de 3 opiniones** (decisión 25, llevada a la API): `scoringGeneral = null`, `cantidadOpiniones = 0` y `opinionesSuficientes = false`. La cantidad exacta no sale de la API, así que tampoco puede mostrarse por error.
+49. **Cálculo.** El scoring general es el promedio de **todas** las respuestas puntuadas de la combinación (CU08, observaciones), no el promedio de los promedios. Con 5 respuestas puntuadas por opinión dan lo mismo, pero el criterio queda explícito. Promedios con un decimal, redondeando la mitad hacia arriba (3,65 → 3,7). El frontend los muestra con coma decimal y pinta las arañas redondeando al entero más cercano, como el prototipo.
+50. **Inactivos y leyendas.** La API informa `estado` en carreras y materias y `activo` en docentes. El frontend (etapa 8) usa las marcas del prototipo:
+    - en el select de carreras, " (Inactiva)" junto al nombre;
+    - materias y docentes, la etiqueta gris "Inactiva" / "Inactivo";
+    - la leyenda de RNF14 con el texto exacto de CU07 y CU08 (`Mensajes.LEYENDA_VALORACIONES`), debajo de los docentes y de la valoración.
+
+    En la valoración, el prototipo agrega "No se muestra la identidad de quienes opinaron."; la ficha no lo dice, así que se usa solo la leyenda de la ficha.
+51. **Datos que la interfaz no envía**, pero la API valida (lista de la decisión 33):
+    - carrera inexistente → 404 "La carrera seleccionada no existe.";
+    - materia no asociada a la carrera → 404 "La materia seleccionada no pertenece a la carrera.";
+    - docente sin ninguna asignación en la combinación (precondición de CU08) → 404 "El docente no está asociado a la materia y carrera seleccionadas.";
+    - DNI con formato inválido → 400.
+52. **`MateriaDTO.carreras`** queda vacía en el plan de una carrera (la carrera ya se conoce). La completa el ABM de materias (CU22).
+53. **Rendimiento (RNF06).** El listado de docentes lee las opiniones de cada docente asociado (pocos por materia). Con el seed, los tiempos medidos son de 6 ms para el listado, 12 ms para la valoración y 14 ms para el plan.
 
 ---
 
@@ -337,9 +356,9 @@ Commits con Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`
 
 ---
 
-## 7. Cambios al diseño (aprobados, a incorporar al diagrama de clases)
+## 7. Cambios al diseño
 
-Son los únicos agregados al diagrama de clases. Todo lo demás se implementa con los nombres y firmas de las hojas 1 a 9.
+**D1–D25: incorporados al diseño.** La versión actual del diagrama de clases (en `docs/diseno/`) ya los incluye, con los nombres que figuran abajo. Todo lo demás se implementa con los nombres y firmas de las hojas 1 a 9.
 
 | # | Clase (paquete) | Firma agregada o modificada | Motivo |
 |---|---|---|---|
@@ -375,15 +394,22 @@ Métodos auxiliares de dominio (no cambian el comportamiento ni las interfaces; 
 | `Docente` | `modificar(nombre, apellido)`, `getApellidoYNombre()` | CU27 y el formato "Apellido, Nombre" de los listados. |
 | `Respuesta` | `copiarValorDe(Respuesta)` (visibilidad de paquete) | CU10: al modificar una opinión se actualiza cada respuesta en su lugar, porque `UNIQUE (id_opinion, id_pregunta)` impide borrar e insertar en el mismo flush. |
 
-Cambios de la etapa 3 que conviene llevar al diagrama:
+Cambios de las etapas 3 y 4, también incorporados:
 
 | # | Clase (paquete) | Firma agregada o modificada | Motivo |
 |---|---|---|---|
-| D21 | `ReglaNegocioException` (`servicios`) | `- tipo: Tipo {VALIDACION, CREDENCIALES, NO_HABILITADO, CONFLICTO, REGLA}`, `- errores: Map<String, String>`, `+ validacion(errores): ReglaNegocioException` | El diagrama nombra la excepción, pero no sus atributos. El tipo define el código HTTP (decisión 41), y `errores` lleva el formato requerido "debajo de cada campo erróneo" cuando lo detecta el gestor (las reglas de RF02). |
+| D21 | `ReglaNegocioException` (`servicios`) y enum `TipoError` | `- tipo: TipoError {VALIDACION 400, CREDENCIALES 401, NO_HABILITADO 403, CONFLICTO 409, REGLA 422}`, `- errores: Map<String, String>`, `+ validacion(errores): ReglaNegocioException`, `+ getTipo(): TipoError` | El diagrama nombra la excepción, pero no sus atributos. El tipo define el código HTTP (decisión 41), y `errores` lleva el formato requerido "debajo de cada campo erróneo" cuando lo detecta el gestor (las reglas de RF02). |
 | D22 | `GestorSesion` (`infraestructura.seguridad`) | `+ configurarMinutosInactividad(minutos: int): void`, `+ configurarReloj(reloj: Clock): void`, `+ cantidadSesiones(): int` | Los 30 minutos de RNF05 se leen de `sesion.minutos-inactividad`, y el reloj es el de la zona de Argentina. Sirven para probar el vencimiento sin esperar media hora. `Sesion` recibe el `Clock` en su constructor. |
-| D23 | `InicializadorAdministrador` (`servicios.impl`), clase nueva | `+ run(args: ApplicationArguments): void` | CU13, observaciones: "la cuenta del administrador se crea al poner en marcha el sistema" (decisión 44). |
-| D24 | `ManejadorGlobalExcepciones` (`presentacion`) | `+ manejarCorreo(e: CorreoNoDisponibleException): ResponseEntity<ErrorDTO>` (503) y manejadores de formato (`HandlerMethodValidationException`, JSON ilegible, tipo de parámetro, parámetro faltante) y de error inesperado (500) | La hoja 6 indica que el adaptador «lanza» `CorreoNoDisponibleException`, y CU01 y CU03 piden un mensaje para ese caso. Los demás manejadores evitan que un error de formato llegue como 500. |
+| D23 | `InicializadorAdministrador` (`servicios.impl`), clase nueva, «CommandLineRunner» | `+ run(args: String...): void` | CU13, observaciones: "la cuenta del administrador se crea al poner en marcha el sistema" (decisión 44). |
+| D24 | `ManejadorGlobalExcepciones` (`presentacion`) | `+ manejarCorreo(e: CorreoNoDisponibleException)` (503), `+ manejarFormato(e: HttpMessageNotReadableException)` (400), `+ manejarInesperado(e: Exception)` (500), todas `ResponseEntity<ErrorDTO>` | La hoja 6 indica que el adaptador «lanza» `CorreoNoDisponibleException`, y CU01 y CU03 piden un mensaje para ese caso. Los demás manejadores evitan que un error de formato llegue como 500. |
+| D25 | `GestorSesion` y `GestorAlumnoImpl` | `+ cerrarSesionesDe(legajo: Integer): void`; `GestorAlumnoImpl - sesiones: GestorSesion` lo usa al desactivar | Decisión 46: el alumno desactivado (CU17) pierde el acceso de inmediato. |
 
-Clases de apoyo sin efecto en el diseño: `Mensajes` (textos de las fichas en un solo lugar), `Formatos` (expresiones regulares de los DTO), `ControlContrasena` (control común de RF02 en los gestores), `ConfiguracionSeguridad` y `ConfiguracionWeb` (beans, CORS, registro de `FiltroSesion`, OpenAPI). `CambioContrasenaDTO` tiene el grupo de validación `ConContrasenaActual`, que usa solo CU06.
+Detalle que **no figura en el diagrama** (para incorporar si el equipo lo considera necesario):
+
+| # | Clase (paquete) | Firma | Motivo |
+|---|---|---|---|
+| D26 | `ManejadorGlobalExcepciones` (`presentacion`) | Además de los de D24, manejadores de 400 para los errores de formato que detecta Spring antes de llegar al controlador: parámetros validados (`HandlerMethodValidationException`, `ConstraintViolationException`), tipo de parámetro incorrecto, parámetro o encabezado faltante; 404 para ruta inexistente; 405/415 para método o tipo de contenido no admitido | Sin ellos, un DNI mal escrito en la ruta de CU08 o letras en un id respondían 500 "Ocurrió un error inesperado" (lo detectó la prueba de la etapa 4). |
+
+Clases de apoyo sin efecto en el diseño: `Mensajes` (textos de las fichas en un solo lugar; también la leyenda de RNF14), `Formatos` (expresiones regulares de los DTO), `ControlContrasena` (control común de RF02 en los gestores), `ConfiguracionSeguridad` y `ConfiguracionWeb` (beans, CORS, registro de `FiltroSesion`, OpenAPI). `CambioContrasenaDTO` tiene el grupo de validación `ConContrasenaActual`, que usa solo CU06.
 
 Aclaración que no cambia el diseño: CU04 para el administrador usa el mismo `ControladorAcceso.cerrarSesion` (`POST /api/acceso/cierre`), que cierra la sesión del token recibido sin importar el rol.
