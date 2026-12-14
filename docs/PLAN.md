@@ -320,6 +320,23 @@ Convenciones:
 52. **`MateriaDTO.carreras`** queda vacía en el plan de una carrera (la carrera ya se conoce). La completa el ABM de materias (CU22).
 53. **Rendimiento (RNF06).** El listado de docentes lee las opiniones de cada docente asociado (pocos por materia). Con el seed, los tiempos medidos son de 6 ms para el listado, 12 ms para la valoración y 14 ms para el plan.
 
+### 4.7 Decisiones de la etapa 5 (registro y modificación de opiniones)
+
+54. **Textos del cuestionario.** El diagrama no tiene un endpoint de preguntas. Las 7 preguntas del seed tienen `id = orden` (1 a 7, verificado en `etapa5_opiniones.sh`). `RespuestaDTO.idPregunta` usa ese número, y el frontend muestra los textos de RF10 en ese orden. La API valida contra la tabla `pregunta`, así que el texto del frontend nunca define qué se guarda.
+55. **Validación de las respuestas (CU09, alt. 9.1).** Faltan respuestas o un valor está fuera de rango → 400. Los errores van por campo, con la clave `pregunta1` … `pregunta7` en el orden del cuestionario: "Esta pregunta es obligatoria" o "Elegí de 1 a 5 arañas.". Las puntuadas exigen `aranias` de 1 a 5 y `valorSiNo` nulo; las Sí/No, lo inverso.
+56. **Orden de los controles de `registrarOpinion`.**
+    1. combinación completa → 400 (`dniDocente`, `idCarrera`, `idMateria`);
+    2. alumno activo → 403;
+    3. carrera-materia existente y vigente (carrera y materia activas) y materia en curso del alumno → 422 "La materia seleccionada no se encuentra en curso.";
+    4. docente activo con asignación activa en la combinación → 422 "El docente no tiene una asignación activa en esta materia y carrera.";
+    5. opinión existente (CU10) → 409 con el mensaje de la ficha;
+    6. respuestas → 400 (decisión 55).
+
+    Los controles 3 y 4 cubren pedidos que la interfaz no arma (decisión 33). Así el 409 nunca revela opiniones sobre combinaciones que el alumno no puede ver.
+57. **Códigos de éxito.** `POST /api/opiniones` → 201 y `PUT /api/mis-opiniones` → 204, sin cuerpo (`ResponseEntity<Void>`, como en el diagrama). El frontend muestra los mensajes de la ficha ("Tu opinión fue registrada correctamente", "Tu opinión fue modificada correctamente"), que también están en `Mensajes`. La fecha de la opinión se toma del `Clock` de la API, no del cliente.
+58. **Modificable (CU11 y CU12).** `OpinionPropiaDTO.modificable` es verdadero si la carrera y la materia están activas, el docente está activo **y** hay una asignación activa en la combinación. Cubre la observación de CU12: si la asignación se desactivó y luego se reasignó al docente, la opinión vuelve a ser modificable. `modificarOpinion` repite el control (422 "La opinión no puede modificarse."). Una opinión ajena o inexistente da 404, la misma respuesta en los dos casos, para no revelar que existe.
+59. **Orden de Mis opiniones.** Por año del plan, materia y docente (apellido y nombre), con el orden alfabético es-AR. El select de carreras (D6) lista solo las carreras con opiniones del alumno, en orden alfabético.
+
 ---
 
 ## 5. Datos de prueba previstos (`seed.sql`)

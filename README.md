@@ -126,6 +126,7 @@ API=http://localhost:8080/api bash pruebas/etapa3_acceso.sh      # CU01–CU06 y
 SESION_MINUTOS_INACTIVIDAD=1 ./mvnw spring-boot:run              # en api/, para probar RNF05 en un minuto
 API=http://localhost:8080/api bash pruebas/etapa3_inactividad.sh
 API=http://localhost:8080/api bash pruebas/etapa4_consulta.sh     # CU07 y CU08: mínimo de 3 opiniones, anonimato y comparación con el cálculo en SQL (recarga la base)
+API=http://localhost:8080/api bash pruebas/etapa5_opiniones.sh    # CU09 a CU12: alta, duplicado, respuestas inválidas, modificación permitida y bloqueada (recarga la base)
 ```
 
 ## Frontend
