@@ -399,6 +399,12 @@ Convenciones:
 86. **CU36 sin plantilla.** No hay "Descargar plantilla" (decisión de la etapa 1). La pantalla muestra en una tabla las columnas requeridas de cada tipo (decisión 71) y resalta las del tipo elegido. El archivo se controla antes de subirlo (extensión y 5 MB), y el resumen muestra filas registradas, rechazadas y el motivo de cada una.
 87. **Accesibilidad (RNF de usabilidad).** Cada campo tiene su `label`, los errores se asocian con `aria-describedby` y `aria-invalid`, los avisos usan `role="status"` o `alert`, los diálogos son `role="dialog"` con foco inicial, Escape para cancelar y devolución del foco, y las tablas tienen `caption` para lectores de pantalla.
 
+### 4.11 Decisiones de la etapa 9 (pruebas)
+
+88. **La capa de presentación se prueba con MockMvc sin contexto.** `PruebaControlador` arma los controladores reales con gestores simulados y el `ManejadorGlobalExcepciones` real (`MockMvcBuilders.standaloneSetup`). Así se verifica el contrato HTTP de cada CU (ruta, código, cuerpo, errores por campo y la llamada al gestor) en milisegundos, sin levantar Spring ni la base. Los manejadores que ese armado no alcanza (límite de multipart, ruta inexistente, validación fuera de Spring MVC, error no previsto) se prueban llamándolos directamente.
+89. **Letras en el legajo de un filtro.** La prueba de CU14 mostró una diferencia: `?legajo=abc` respondía "El valor ingresado no tiene el formato correcto.", y `?legajo=100000`, el formato del legajo. Ahora un valor que no se puede convertir en un campo de legajo da el mismo "Ingresá un número entero de 1 a 99999." que en el cuerpo JSON y en la ruta, como pide la ficha ("debajo de cada campo erróneo se muestra el formato requerido"). Se actualizó `etapa6_admin.sh` (259 verificaciones en verde).
+90. **Qué queda fuera de la cobertura unitaria.** Las clases de configuración de Spring (`ConfiguracionWeb`, `ConfiguracionSeguridad`) se ejercitan al arrancar la API y en las pruebas de punta a punta. Los DAO JPA se prueban contra PostgreSQL en `PersistenciaDAOJPAIT`, que corre aparte porque necesita la base. Con eso, la cobertura unitaria de líneas es del 82%, y los servicios clave de la etapa están en 96% a 100%.
+
 ## 5. Datos de prueba previstos (`seed.sql`)
 
 | Dato | Contenido |
