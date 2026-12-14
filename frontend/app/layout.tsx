@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { Suspense } from "react";
+import ProveedorSesion from "@/components/ProveedorSesion";
+import { Cargando } from "@/components/ui";
 import "./globals.css";
 
 /** Texto general (prototipo: Inter). */
@@ -27,11 +30,18 @@ export const viewport: Viewport = {
   themeColor: "#0A1F44",
 };
 
-/** Layout raíz: idioma español (RNF12) y fuentes del prototipo. */
+/**
+ * Layout raíz: idioma español (RNF12), fuentes del prototipo y sesión. Todo lo que está debajo depende de la
+ * sesión guardada en el navegador, así que se renderiza en el cliente; mientras tanto se muestra "Cargando…".
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${inter.variable} ${spaceGrotesk.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Suspense fallback={<Cargando />}>
+          <ProveedorSesion>{children}</ProveedorSesion>
+        </Suspense>
+      </body>
     </html>
   );
 }

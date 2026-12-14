@@ -386,6 +386,19 @@ Convenciones:
 76. **Resultado.** Con el archivo leído, la respuesta es siempre 200 con `ResultadoImportacionDTO`, aunque se hayan rechazado todas las filas (CU36, paso 8). El frontend arma con eso el resumen. Las cuentas de alumnos importadas quedan en `PENDIENTE_ACTIVACION`, igual que en CU15.
 77. **`GenericDAOJPA.primero`.** Ahora lee la lista (de a lo sumo una fila) en lugar de un stream. Fuera de una transacción, que es el caso de las búsquedas por nombre de la importación, el `EntityManager` compartido se cierra al volver de la llamada, y el stream quedaba leyendo un `ResultSet` cerrado. El cambio no altera el comportamiento dentro de una transacción. Se detectó en `etapa7_importacion.sh`, y las etapas 3 a 6 siguen en verde.
 
+### 4.10 Decisiones de la etapa 8 (frontend)
+
+78. **Todo se dibuja en el navegador.** La sesión vive en `sessionStorage` (RNF05: se pierde al cerrar la pestaña), así que ninguna pantalla puede armarse en el servidor sin saber quién la mira. Con `cacheComponents` de Next 16, el layout raíz envuelve la aplicación en `<Suspense>`, y `ProveedorSesion` lee la sesión con `use()` solo en el navegador. Los layouts de `(alumno)` y `admin/(panel)` hacen de guardia: sin sesión o con otro rol vuelven al ingreso, y el administrador con `primerIngreso` no sale de `/admin` hasta cambiar la contraseña (D1).
+79. **401 = fin de la sesión.** `pedir()` agrega el token. Si una llamada autenticada recibe 401 (inactividad, RNF05, o alumno desactivado, decisión 46), borra la sesión, deja el mensaje de la API como aviso pendiente y vuelve al ingreso del rol, que lo muestra.
+80. **Mismos textos que la API.** `lib/mensajes.ts` se genera desde `Mensajes.java` (`npm run mensajes`), así que los mensajes de las fichas son idénticos de los dos lados. Solo tres textos de cancelación existen únicamente en el frontend, porque la API nunca se entera de la cancelación (`lib/textos.ts`: CU01, CU03 y CU06).
+81. **Validación en dos lugares.** El frontend valida el formato antes de enviar (legajo, DNI, correo, nombres, RF02 de contraseñas, campos obligatorios), para mostrar el formato requerido "debajo de cada campo" sin esperar. La API sigue siendo la que decide: sus 400 traen `errores` por campo con las mismas claves que los formularios, que se muestran en el mismo lugar.
+82. **Listas que terminan el CU.** Cuando la API responde 422 con el mensaje de la ficha (carrera sin asociaciones o sin materias activas, alumno sin materias en curso, sin asignaciones activas), la pantalla muestra ese texto con "Aceptar", que vuelve al estado inicial (CU31 a CU35, decisión 62). Las listas vacías del lado del alumno se muestran como estado vacío con el texto de su ficha.
+83. **CU de a pares en una pantalla.** Las pantallas reúnen los CU que el menú de CU13 agrupa en una sola opción: Asociaciones (CU30 a la izquierda, CU31 a la derecha), Materias en curso (CU32 y CU33 empiezan igual, buscando el legajo, así que la búsqueda se hace una vez y debajo se ve el registro y las materias con "Quitar") y Asignaciones (CU34 y CU35). Cada CU conserva sus pasos, mensajes y botones.
+84. **Carga de datos.** `usePedido` (en `lib/`) pide una ruta cada vez que cambia y guarda la respuesta junto con la ruta que la pidió: una respuesta tardía de una carrera o página anterior no pisa la actual, y el estado solo cambia al llegar la respuesta. Al paginar o recargar se sigue viendo la respuesta anterior hasta que llega la nueva. Las búsquedas del administrador (`useBusqueda`) y los selects (`useLista`) usan el mismo mecanismo.
+85. **La selección queda en la URL.** CU07 (`?carrera&materia`), CU08 (`&docente`) y CU11 (`?carrera&opinion`) guardan la elección en la URL, así "Volver" desde la valoración o desde la modificación de una opinión regresa a la misma carrera y materia, y el botón Atrás del navegador funciona.
+86. **CU36 sin plantilla.** No hay "Descargar plantilla" (decisión de la etapa 1). La pantalla muestra en una tabla las columnas requeridas de cada tipo (decisión 71) y resalta las del tipo elegido. El archivo se controla antes de subirlo (extensión y 5 MB), y el resumen muestra filas registradas, rechazadas y el motivo de cada una.
+87. **Accesibilidad (RNF de usabilidad).** Cada campo tiene su `label`, los errores se asocian con `aria-describedby` y `aria-invalid`, los avisos usan `role="status"` o `alert`, los diálogos son `role="dialog"` con foco inicial, Escape para cancelar y devolución del foco, y las tablas tienen `caption` para lectores de pantalla.
+
 ## 5. Datos de prueba previstos (`seed.sql`)
 
 | Dato | Contenido |
@@ -412,7 +425,7 @@ Convenciones:
 | 5 | `feature/registro-opiniones` | CU09–CU12 | curl: alta, duplicado, modificación permitida y bloqueada |
 | 6 | `feature/abm-admin` | CU14–CU35, CU37, CU38 | curl de cada CU y de sus flujos alternativos |
 | 7 | `feature/importacion` | CU36 | CSV y XLSX con filas válidas y rechazadas, archivo de más de 5 MB, columnas faltantes |
-| 8 | `feature/frontend` | todas las pantallas | `npm run build` y recorrido en el navegador |
+| 8 | `feature/frontend` | todas las pantallas | `npm run lint`, `npm run build` y `pruebas/etapa8_frontend.mjs` (pedidos de las pantallas y CORS) |
 | 9 | `feature/tests` | JUnit 5 + Mockito, 80% o más en `GestorOpinionImpl`, `GestorCuentaImpl` y `CalculadorValoracion` (y `ValidadorContrasena`) | `mvn test` en verde y reporte JaCoCo en `api/target/site/jacoco/index.html` |
 | 10 | `feature/readme-seed` | README completo y `seed.sql` final | recorrido de los 38 CU con el seed; `PLAN.md` actualizado con lo hecho y lo probado |
 
