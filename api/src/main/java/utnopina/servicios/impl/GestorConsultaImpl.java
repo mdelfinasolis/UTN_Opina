@@ -13,7 +13,6 @@ import utnopina.dominio.AsignacionDocente;
 import utnopina.dominio.Carrera;
 import utnopina.dominio.CarreraMateria;
 import utnopina.dominio.Docente;
-import utnopina.dominio.Materia;
 import utnopina.dominio.Opinion;
 import utnopina.dto.AnioPlanDTO;
 import utnopina.dto.CarreraDTO;
@@ -65,7 +64,7 @@ public class GestorConsultaImpl implements IGestorConsulta {
 
     @Override
     public List<CarreraDTO> listarCarreras() {
-        return carreraDAO.listar().stream().map(GestorConsultaImpl::aDTO).toList();
+        return carreraDAO.listar().stream().map(Conversores::carrera).toList();
     }
 
     @Override
@@ -78,12 +77,12 @@ public class GestorConsultaImpl implements IGestorConsulta {
         // El DAO las devuelve por año y por nombre (collation en español): se conserva ese orden.
         Map<Integer, List<MateriaDTO>> porAnio = new TreeMap<>();
         for (CarreraMateria cm : asociaciones) {
-            porAnio.computeIfAbsent(cm.getAnioPlan(), a -> new ArrayList<>()).add(aDTO(cm.getMateria()));
+            porAnio.computeIfAbsent(cm.getAnioPlan(), a -> new ArrayList<>()).add(Conversores.materia(cm.getMateria(), List.of()));
         }
         List<AnioPlanDTO> anios = porAnio.entrySet().stream()
                 .map(e -> new AnioPlanDTO(e.getKey(), List.copyOf(e.getValue())))
                 .toList();
-        return new PlanCarreraDTO(aDTO(carrera), anios);
+        return new PlanCarreraDTO(Conversores.carrera(carrera), anios);
     }
 
     @Override
@@ -132,13 +131,5 @@ public class GestorConsultaImpl implements IGestorConsulta {
             docentes.putIfAbsent(a.getDocente().getDni(), a.getDocente());
         }
         return List.copyOf(docentes.values());
-    }
-
-    private static CarreraDTO aDTO(Carrera c) {
-        return new CarreraDTO(c.getId(), c.getNombre(), c.getEstado().name());
-    }
-
-    private static MateriaDTO aDTO(Materia m) {
-        return new MateriaDTO(m.getId(), m.getNombre(), m.getDescripcion(), List.of(), m.getEstado().name());
     }
 }

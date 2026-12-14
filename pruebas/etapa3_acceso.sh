@@ -273,8 +273,8 @@ debe_decir "Las contraseñas no coinciden."
 paso "Alt. 6.4 y 6.5: contraseña registrada → la misma sesión ya accede al panel"
 llamar 204 PUT /admin/acceso/contrasena-inicial '{"nuevaContrasena":"Admin2026","confirmacion":"Admin2026"}' "$TOKEN_ADMIN"
 verificar "primer_ingreso en la base" "$(sql "SELECT primer_ingreso FROM administrador WHERE nombre_usuario = 'admin.opina'")" f
-llamar 404 GET /admin/alumnos "" "$TOKEN_ADMIN"
-echo "   (404: pasó el filtro de sesión; el endpoint de CU14 se implementa en la etapa 6)"
+llamar 200 GET /admin/alumnos "" "$TOKEN_ADMIN"
+echo "   (200: pasó el filtro de sesión y respondió CU14)"
 llamar 409 PUT /admin/acceso/contrasena-inicial '{"nuevaContrasena":"Admin2027","confirmacion":"Admin2027"}' "$TOKEN_ADMIN"
 debe_decir "La contraseña inicial ya fue cambiada."
 
