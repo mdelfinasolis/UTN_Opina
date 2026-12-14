@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import utnopina.dto.ErrorDTO;
 import utnopina.infraestructura.correo.CorreoNoDisponibleException;
@@ -49,7 +50,6 @@ import utnopina.servicios.TipoError;
 public class ManejadorGlobalExcepciones {
 
     private static final Logger LOG = LoggerFactory.getLogger(ManejadorGlobalExcepciones.class);
-    private static final String FORMATO_INVALIDO = "Formato inválido.";
 
     /**
      * Regla de negocio no cumplida.
@@ -181,6 +181,18 @@ public class ManejadorGlobalExcepciones {
     }
 
     /**
+     * Archivo que supera el límite de multipart (6 MB): mismo mensaje que el gestor da a partir de 5 MB (CU36,
+     * alt. 4.1).
+     *
+     * @param e excepción
+     * @return error 400 con el formato requerido del archivo
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorDTO> manejarArchivoGrande(MaxUploadSizeExceededException e) {
+        return error(HttpStatus.BAD_REQUEST, Mensajes.DATOS_INVALIDOS, Map.of("archivo", Mensajes.FORMATO_ARCHIVO));
+    }
+
+    /**
      * El Servicio de correo institucional no está disponible (CU01 y CU03, flujo de excepción).
      *
      * @param e excepción
@@ -237,7 +249,7 @@ public class ManejadorGlobalExcepciones {
         if (campo != null && campo.toLowerCase().contains("legajo")) {
             return Mensajes.FORMATO_LEGAJO;
         }
-        return tipoIncorrecto ? FORMATO_INVALIDO : Mensajes.DATOS_INVALIDOS;
+        return tipoIncorrecto ? Mensajes.FORMATO_INVALIDO : Mensajes.DATOS_INVALIDOS;
     }
 
     private static ResponseEntity<ErrorDTO> error(HttpStatus estado, String mensaje, Map<String, String> errores) {

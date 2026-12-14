@@ -253,7 +253,25 @@ public final class Mensajes {
     /** CU35, paso 11. */
     public static final String ASIGNACION_DESACTIVADA = "La asignación fue desactivada correctamente";
 
+    // ---- CU36: importación
+    /** CU36, alt. 5.1. */
+    public static final String COLUMNAS_FALTANTES = "El archivo no contiene las columnas requeridas para el tipo de datos seleccionado";
+    /** CU36, flujo de excepción. */
+    public static final String IMPORTACION_CANCELADA = "La importación de datos ha sido cancelada";
+
     // ---- Mensajes que no figuran en las fichas (decisión 33)
+    /** CU36, alt. 4.1: formato o tamaño del archivo. */
+    public static final String FORMATO_ARCHIVO = "Elegí un archivo .csv o .xlsx de hasta 5 MB.";
+    /** CU36, alt. 4.1: el archivo no se pudo leer. */
+    public static final String ARCHIVO_ILEGIBLE = "No se pudo leer el archivo. Verificá que sea un CSV o un Excel (.xlsx) válido.";
+    /** CU36, alt. 5.1: detalle de las columnas faltantes (se completa con la lista). */
+    public static final String DETALLE_COLUMNAS_FALTANTES = "Columnas faltantes: %s.";
+    /** CU36: una carrera de la fila no existe o está inactiva (se completa con el nombre). */
+    public static final String CARRERA_ACTIVA_INEXISTENTE = "No existe una carrera activa llamada «%s».";
+    /** CU36: una materia de la fila no existe o está inactiva (se completa con el nombre). */
+    public static final String MATERIA_ACTIVA_INEXISTENTE = "No existe una materia activa llamada «%s».";
+    /** CU36: error no previsto al registrar una fila. */
+    public static final String FILA_NO_REGISTRADA = "No se pudo registrar la fila.";
     /** Valor que no se pudo convertir al tipo del campo (por ejemplo, letras en un campo numérico). */
     public static final String FORMATO_INVALIDO = "El valor ingresado no tiene el formato correcto.";
     /** Nombre o apellido de una persona (decisión 32). */
