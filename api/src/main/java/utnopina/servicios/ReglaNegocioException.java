@@ -1,5 +1,7 @@
 package utnopina.servicios;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -40,7 +42,7 @@ public class ReglaNegocioException extends RuntimeException {
     public ReglaNegocioException(TipoError tipo, String mensaje, Map<String, String> errores) {
         super(mensaje);
         this.tipo = tipo;
-        this.errores = Map.copyOf(errores);
+        this.errores = Collections.unmodifiableMap(new LinkedHashMap<>(errores));
     }
 
     /**
@@ -58,7 +60,7 @@ public class ReglaNegocioException extends RuntimeException {
         return tipo;
     }
 
-    /** @return errores por campo (vacío si no hay) */
+    /** @return errores por campo, en el orden en que se detectaron (vacío si no hay) */
     public Map<String, String> getErrores() {
         return errores;
     }

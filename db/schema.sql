@@ -127,7 +127,7 @@ CREATE TABLE asignacion_docente (
     estado              VARCHAR(8) NOT NULL,
     CONSTRAINT ck_asignacion_estado CHECK (estado IN ('ACTIVO', 'INACTIVO')),
     -- fecha_baja es nula si y solo si la asignación está activa.
-    CONSTRAINT ck_asignacion_fecha_baja CHECK ((fecha_baja IS NULL) = (estado = 'ACTIVO'))
+    CONSTRAINT ck_asignacion_fecha_baja CHECK ((estado = 'ACTIVO') = (fecha_baja IS NULL))
 );
 -- Un docente no puede tener dos asignaciones activas a la misma materia y carrera (RF35, RF36).
 CREATE UNIQUE INDEX ux_asignacion_activa ON asignacion_docente (dni_docente, id_carrera_materia)
@@ -167,7 +167,7 @@ CREATE TABLE respuesta (
     valor_aranias  SMALLINT NULL,
     valor_si_no    BOOLEAN  NULL,
     CONSTRAINT uq_respuesta       UNIQUE (id_opinion, id_pregunta),
-    CONSTRAINT ck_respuesta_valor CHECK ((valor_aranias IS NULL) <> (valor_si_no IS NULL)),
+    CONSTRAINT ck_respuesta_valor CHECK (num_nonnulls(valor_aranias, valor_si_no) = 1),
     CONSTRAINT ck_respuesta_aranias CHECK (valor_aranias BETWEEN 1 AND 5)
 );
 
