@@ -138,4 +138,33 @@ cd frontend
 cp .env.example .env.local      # NEXT_PUBLIC_API_URL=http://localhost:8080/api
 npm install
 npm run dev                     # http://localhost:3000
+npm run lint                    # ESLint (reglas de React y Next)
+npm run build && npm start      # compilación de producción
+npm run mensajes                # regenera lib/mensajes.ts desde Mensajes.java de la API
+```
+
+`NEXT_PUBLIC_API_URL` se fija al compilar. Si el frontend corre en otro origen que `http://localhost:3000`, hay que agregarlo a `CORS_ORIGENES` de la API (separados por coma).
+
+| Ruta | Quién | CU |
+|---|---|---|
+| `/` | todos | CU02 Ingresar y CU01 Registrarse (código de verificación de 6 dígitos y contraseña) |
+| `/restablecer`, `/restablecer/{enlace}` | alumno | CU03 Restablecer contraseña (el enlace llega a Mailpit) |
+| `/opiniones`, `/opiniones/valoracion` | alumno | CU07 Consultar materias y CU08 Ver valoración del docente |
+| `/cargar` | alumno | CU09 Registrar opinión y CU10 Verificar opinión existente |
+| `/mis-opiniones`, `/mis-opiniones/{id}/modificar` | alumno | CU11 Consultar opiniones propias y CU12 Modificar opinión |
+| `/usuario` | alumno | CU05 Ver perfil y CU06 Cambiar contraseña; "Salir" es CU04 |
+| `/admin` | administrador | CU13 Ingresar como administrador (y el cambio de la contraseña inicial) |
+| `/admin/alumnos` | administrador | CU14 a CU17 y CU38 |
+| `/admin/carreras` · `/admin/materias` · `/admin/docentes` | administrador | CU18 a CU21 · CU22 a CU25 · CU26 a CU29 y CU37 |
+| `/admin/asociaciones` | administrador | CU30 Asociar materia a carrera y CU31 Modificar asociación |
+| `/admin/materias-en-curso` | administrador | CU32 Registrar y CU33 Quitar materia en curso |
+| `/admin/asignaciones` | administrador | CU34 Asignar docente y CU35 Desactivar asignación |
+| `/admin/importar` | administrador | CU36 Importar datos desde archivo (CSV o XLSX) |
+
+La sesión vive en `sessionStorage` de la pestaña. Si la API responde 401 (sesión vencida por inactividad, RNF05, o cerrada por desactivación), el frontend vuelve al ingreso con el aviso correspondiente.
+
+Prueba de la etapa 8 (los pedidos de las pantallas de CU30 a CU36, con CORS desde el origen del frontend):
+
+```bash
+API=http://localhost:8080/api ORIGEN=http://localhost:3000 node pruebas/etapa8_frontend.mjs
 ```
