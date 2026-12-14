@@ -81,7 +81,8 @@ public class ManejadorGlobalExcepciones {
     }
 
     /**
-     * Errores de Bean Validation en el cuerpo del pedido.
+     * Errores de Bean Validation en el cuerpo del pedido o en los filtros de búsqueda. Un valor que no se pudo
+     * convertir (por ejemplo, letras en el legajo de CU14) se informa con un mensaje propio, no con el de Spring.
      *
      * @param e excepción
      * @return error 400 con el formato requerido de cada campo
@@ -89,7 +90,8 @@ public class ManejadorGlobalExcepciones {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorDTO> manejarValidacion(MethodArgumentNotValidException e) {
         Map<String, String> errores = new LinkedHashMap<>();
-        e.getBindingResult().getFieldErrors().forEach(f -> agregar(errores, f.getField(), f.getDefaultMessage()));
+        e.getBindingResult().getFieldErrors().forEach(f -> agregar(errores, f.getField(),
+                f.isBindingFailure() ? Mensajes.FORMATO_INVALIDO : f.getDefaultMessage()));
         e.getBindingResult().getGlobalErrors().forEach(g -> agregar(errores, g.getObjectName(), g.getDefaultMessage()));
         return error(HttpStatus.BAD_REQUEST, Mensajes.DATOS_INVALIDOS, errores);
     }

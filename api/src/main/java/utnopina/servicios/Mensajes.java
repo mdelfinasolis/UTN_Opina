@@ -106,7 +106,196 @@ public final class Mensajes {
     /** CU12, flujo de excepción. */
     public static final String MODIFICACION_OPINION_CANCELADA = "La modificación de la opinión ha sido cancelada";
 
+    // ---- CU14 a CU17 y CU38: alumnos
+    /** CU14, paso 4, sin resultados. */
+    public static final String SIN_ALUMNOS = "No se encontraron alumnos con los criterios ingresados";
+    /** CU15, alt. 5.1. */
+    public static final String ALUMNO_EXISTENTE = "Ya existe un alumno registrado con el mismo legajo, DNI o correo "
+            + "institucional. Si se encuentra inactivo, podés reactivarlo desde la consulta de alumnos";
+    /** CU15, paso 7. */
+    public static final String ALUMNO_DADO_DE_ALTA = "El alumno fue dado de alta correctamente";
+    /** CU15, flujo de excepción. */
+    public static final String ALTA_ALUMNO_CANCELADA = "La operación de alta de alumno ha sido cancelada";
+    /** CU16, alt. 5.1. */
+    public static final String CORREO_DE_OTRO_ALUMNO = "Ya existe otro alumno registrado con el mismo correo institucional";
+    /** CU16, paso 7. */
+    public static final String ALUMNO_MODIFICADO = "El alumno fue modificado correctamente";
+    /** CU16, flujo de excepción. */
+    public static final String MODIFICACION_ALUMNO_CANCELADA = "La modificación del alumno ha sido cancelada";
+    /** CU17, paso 2. */
+    public static final String CONFIRMAR_DESACTIVAR_ALUMNO = "¿Confirmás la desactivación del alumno? No podrá acceder "
+            + "al sistema y se quitarán sus materias en curso, pero sus opiniones se conservarán.";
+    /** CU17, paso 5. */
+    public static final String ALUMNO_DESACTIVADO = "El alumno fue desactivado correctamente";
+    /** CU38, paso 2. */
+    public static final String CONFIRMAR_REACTIVAR_ALUMNO = "¿Confirmás la reactivación del alumno? Sus materias en "
+            + "curso anteriores no se recuperan, por lo que deberás registrarlas nuevamente.";
+    /** CU38, paso 5. */
+    public static final String ALUMNO_REACTIVADO = "El alumno fue reactivado correctamente";
+
+    // ---- CU18 a CU21: carreras
+    /** CU18, paso 4, sin resultados. */
+    public static final String SIN_CARRERAS = "No se encontraron carreras con los criterios ingresados";
+    /** CU19, alt. 5.1. */
+    public static final String CARRERA_EXISTENTE = "Ya existe una carrera activa registrada con ese nombre";
+    /** CU19, paso 7. */
+    public static final String CARRERA_DADA_DE_ALTA = "La carrera fue dada de alta correctamente";
+    /** CU19, flujo de excepción. */
+    public static final String ALTA_CARRERA_CANCELADA = "La operación de alta de carrera ha sido cancelada";
+    /** CU20, alt. 5.1. */
+    public static final String CARRERA_DUPLICADA = "Ya existe otra carrera activa registrada con ese nombre";
+    /** CU20, paso 7. */
+    public static final String CARRERA_MODIFICADA = "La carrera fue modificada correctamente";
+    /** CU20, flujo de excepción. */
+    public static final String MODIFICACION_CARRERA_CANCELADA = "La modificación de la carrera ha sido cancelada";
+    /** CU21, paso 2. */
+    public static final String CONFIRMAR_DESACTIVAR_CARRERA = "¿Confirmás la desactivación de la carrera? Sus opiniones "
+            + "se conservarán para consulta histórica, pero no podrán registrarse nuevas opiniones ni modificarse las existentes.";
+    /** CU21, paso 5. */
+    public static final String CARRERA_DESACTIVADA = "La carrera fue desactivada correctamente";
+
+    // ---- CU22 a CU25: materias
+    /** CU22, paso 4, sin resultados. */
+    public static final String SIN_MATERIAS = "No se encontraron materias con los criterios ingresados";
+    /** CU23, alt. 5.1. */
+    public static final String MATERIA_EXISTENTE = "Ya existe una materia activa registrada con ese nombre";
+    /** CU23, paso 7. */
+    public static final String MATERIA_DADA_DE_ALTA = "La materia fue dada de alta correctamente";
+    /** CU23, flujo de excepción. */
+    public static final String ALTA_MATERIA_CANCELADA = "La operación de alta de materia ha sido cancelada";
+    /** CU24, alt. 5.1. */
+    public static final String MATERIA_DUPLICADA = "Ya existe otra materia activa registrada con ese nombre";
+    /** CU24, paso 7. */
+    public static final String MATERIA_MODIFICADA = "La materia fue modificada correctamente";
+    /** CU24, flujo de excepción. */
+    public static final String MODIFICACION_MATERIA_CANCELADA = "La modificación de la materia ha sido cancelada";
+    /** CU25, paso 2. */
+    public static final String CONFIRMAR_DESACTIVAR_MATERIA = "¿Confirmás la desactivación de la materia? Sus opiniones "
+            + "se conservarán para consulta histórica, pero no podrán registrarse nuevas opiniones ni modificarse las existentes.";
+    /** CU25, paso 5. */
+    public static final String MATERIA_DESACTIVADA = "La materia fue desactivada correctamente";
+
+    // ---- CU26 a CU29 y CU37: docentes
+    /** CU26, paso 4, sin resultados. */
+    public static final String SIN_DOCENTES = "No se encontraron docentes con los criterios ingresados";
+    /** CU27, alt. 5.1. */
+    public static final String DOCENTE_EXISTENTE = "Ya existe un docente registrado con el DNI ingresado. "
+            + "Si se encuentra inactivo, podés reactivarlo desde la consulta de docentes";
+    /** CU27, paso 7. */
+    public static final String DOCENTE_DADO_DE_ALTA = "El docente fue dado de alta correctamente";
+    /** CU27, flujo de excepción. */
+    public static final String ALTA_DOCENTE_CANCELADA = "La operación de alta de docente ha sido cancelada";
+    /** CU28, paso 6. */
+    public static final String DOCENTE_MODIFICADO = "El docente fue modificado correctamente";
+    /** CU28, flujo de excepción. */
+    public static final String MODIFICACION_DOCENTE_CANCELADA = "La modificación del docente ha sido cancelada";
+    /** CU29, paso 2. */
+    public static final String CONFIRMAR_DESACTIVAR_DOCENTE = "¿Confirmás la desactivación del docente? Sus asignaciones "
+            + "activas se desactivarán y sus opiniones se conservarán para consulta histórica, pero no podrán registrarse "
+            + "nuevas opiniones ni modificarse las existentes.";
+    /** CU29, paso 5. */
+    public static final String DOCENTE_DESACTIVADO = "El docente fue desactivado correctamente";
+    /** CU37, paso 2. */
+    public static final String CONFIRMAR_REACTIVAR_DOCENTE = "¿Confirmás la reactivación del docente? Sus asignaciones "
+            + "anteriores seguirán inactivas, por lo que deberás asignarlo nuevamente a las materias que dicte.";
+    /** CU37, paso 5. */
+    public static final String DOCENTE_REACTIVADO = "El docente fue reactivado correctamente";
+
+    // ---- CU30 y CU31: plan de estudios
+    /** CU30, alt. 5.1. */
+    public static final String ASOCIACION_EXISTENTE = "La materia ya se encuentra asociada a la carrera seleccionada";
+    /** CU30, paso 7. */
+    public static final String MATERIA_ASOCIADA = "La materia fue asociada a la carrera correctamente";
+    /** CU30, flujo de excepción. */
+    public static final String ASOCIACION_CANCELADA = "La operación de asociación ha sido cancelada";
+    /** CU31, alt. 4.1. */
+    public static final String CARRERA_SIN_ASOCIACIONES = "La carrera seleccionada no posee materias asociadas";
+    /** CU31, paso 9. */
+    public static final String ASOCIACION_MODIFICADA = "La asociación fue modificada correctamente";
+    /** CU31, flujo de excepción. */
+    public static final String MODIFICACION_ASOCIACION_CANCELADA = "La modificación de la asociación ha sido cancelada";
+    /** CU32 (alt. 8.1), CU34 (alt. 4.1) y CU35 (alt. 4.1). */
+    public static final String CARRERA_SIN_MATERIAS_ACTIVAS = "La carrera seleccionada no posee materias activas disponibles";
+
+    // ---- CU32 y CU33: materias en curso
+    /** CU32 y CU33, alt. 5.1. */
+    public static final String ALUMNO_ACTIVO_NO_ENCONTRADO_LEGAJO = "No se encontró un alumno activo con el legajo ingresado";
+    /** CU32, alt. 6.1. */
+    public static final String ALUMNO_SIN_CARRERAS_ACTIVAS = "El alumno no posee carreras activas asociadas";
+    /** CU32, alt. 10.1. */
+    public static final String MATERIA_YA_EN_CURSO = "La materia ya se encuentra registrada como en curso para el alumno";
+    /** CU32, paso 12. */
+    public static final String MATERIA_EN_CURSO_REGISTRADA = "La materia fue registrada como en curso correctamente";
+    /** CU32, flujo de excepción. */
+    public static final String REGISTRO_MATERIA_EN_CURSO_CANCELADO = "La operación de registro de materia en curso ha sido cancelada";
+    /** CU33, alt. 6.1. */
+    public static final String ALUMNO_SIN_MATERIAS_EN_CURSO = "El alumno no posee materias en curso";
+    /** CU33, paso 8. */
+    public static final String CONFIRMAR_QUITAR_MATERIA_EN_CURSO = "¿Confirmás que el alumno ya no cursa esta materia?";
+    /** CU33, paso 11. */
+    public static final String MATERIA_EN_CURSO_QUITADA = "La materia fue quitada correctamente";
+    /** CU33, flujo de excepción. */
+    public static final String QUITAR_MATERIA_EN_CURSO_CANCELADO = "La operación para quitar la materia en curso ha sido cancelada";
+
+    // ---- CU34 y CU35: asignaciones docentes
+    /** CU34, alt. 7.1. */
+    public static final String ASIGNACION_EXISTENTE = "El docente ya se encuentra asignado a esta materia en la carrera seleccionada";
+    /** CU34, paso 9. */
+    public static final String DOCENTE_ASIGNADO = "El docente fue asignado a la materia correctamente";
+    /** CU34, flujo de excepción. */
+    public static final String ASIGNACION_CANCELADA = "La operación de asignación ha sido cancelada";
+    /** CU35, alt. 6.1. */
+    public static final String SIN_ASIGNACIONES_ACTIVAS = "No hay docentes asignados a esta materia";
+    /** CU35, paso 8. */
+    public static final String CONFIRMAR_DESACTIVAR_ASIGNACION = "¿Confirmás la desactivación de la asignación? Sus "
+            + "opiniones se conservarán para consulta histórica, pero no podrán registrarse nuevas opiniones ni modificarse "
+            + "las existentes.";
+    /** CU35, paso 11. */
+    public static final String ASIGNACION_DESACTIVADA = "La asignación fue desactivada correctamente";
+
     // ---- Mensajes que no figuran en las fichas (decisión 33)
+    /** Valor que no se pudo convertir al tipo del campo (por ejemplo, letras en un campo numérico). */
+    public static final String FORMATO_INVALIDO = "El valor ingresado no tiene el formato correcto.";
+    /** Nombre o apellido de una persona (decisión 32). */
+    public static final String FORMATO_NOMBRE_PERSONA = "Solo letras y espacios, hasta 100 caracteres.";
+    /** Nombre de carrera o materia. */
+    public static final String MAXIMO_150 = "Máximo 150 caracteres.";
+    /** Descripción de materia. */
+    public static final String MAXIMO_500 = "Máximo 500 caracteres.";
+    /** Año del plan fuera de rango. */
+    public static final String FORMATO_ANIO_PLAN = "Elegí un año del 1 al 5.";
+    /** Carreras del alumno que no están activas o no existen. */
+    public static final String CARRERAS_NO_DISPONIBLES = "Elegí carreras activas.";
+    /** Alumno inexistente (CU16, CU17, CU38). */
+    public static final String ALUMNO_NO_ENCONTRADO = "El alumno seleccionado no existe.";
+    /** CU16 y CU17: precondición, alumno activo. */
+    public static final String ALUMNO_INACTIVO = "El alumno se encuentra inactivo.";
+    /** CU38: precondición, alumno inactivo. */
+    public static final String ALUMNO_YA_ACTIVO = "El alumno ya se encuentra activo.";
+    /** CU20, CU21: precondición, carrera activa (también CU30, CU31, CU32, CU34 y CU35). */
+    public static final String CARRERA_INACTIVA = "La carrera seleccionada se encuentra inactiva.";
+    /** Materia inexistente (CU24, CU25, CU30). */
+    public static final String MATERIA_NO_ENCONTRADA = "La materia seleccionada no existe.";
+    /** CU24, CU25: precondición, materia activa (también CU30). */
+    public static final String MATERIA_INACTIVA = "La materia seleccionada se encuentra inactiva.";
+    /** Docente inexistente (CU28, CU29, CU34, CU37). */
+    public static final String DOCENTE_NO_ENCONTRADO = "El docente seleccionado no existe.";
+    /** CU28, CU29 y CU34: precondición, docente activo. */
+    public static final String DOCENTE_INACTIVO = "El docente se encuentra inactivo.";
+    /** CU37: precondición, docente inactivo. */
+    public static final String DOCENTE_YA_ACTIVO = "El docente ya se encuentra activo.";
+    /** CU31: la asociación pedida no existe. */
+    public static final String ASOCIACION_NO_ENCONTRADA = "La materia seleccionada no está asociada a la carrera.";
+    /** CU32: la carrera no es una carrera activa del alumno. */
+    public static final String CARRERA_NO_DEL_ALUMNO = "La carrera seleccionada no es una carrera activa del alumno.";
+    /** CU32 y CU34: la materia no está activa o la asociación no existe. */
+    public static final String MATERIA_NO_DISPONIBLE = "La materia seleccionada no es una materia activa de la carrera.";
+    /** CU33: la materia en curso no existe. */
+    public static final String MATERIA_EN_CURSO_NO_ENCONTRADA = "La materia en curso seleccionada no existe.";
+    /** CU35: la asignación no existe. */
+    public static final String ASIGNACION_NO_ENCONTRADA = "La asignación seleccionada no existe.";
+    /** CU35: precondición, asignación activa. */
+    public static final String ASIGNACION_INACTIVA = "La asignación ya se encuentra inactiva.";
     /** CU09: la materia no está entre las materias en curso del alumno (con carrera y materia activas). */
     public static final String MATERIA_NO_EN_CURSO = "La materia seleccionada no se encuentra en curso.";
     /** CU09: el docente no está activo o no tiene una asignación activa en la combinación. */
