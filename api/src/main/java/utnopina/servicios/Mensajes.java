@@ -85,7 +85,38 @@ public final class Mensajes {
     public static final String LEYENDA_VALORACIONES = "Las valoraciones representan opiniones de estudiantes y no "
             + "constituyen una evaluación institucional del desempeño docente";
 
+    // ---- CU09 a CU12 Opiniones del alumno
+    /** CU09, alt. 2.1 (lista de materias en curso vacía; lo muestra el frontend). */
+    public static final String SIN_MATERIAS_EN_CURSO = "No tenés materias en curso para opinar";
+    /** CU09, alt. 5.1 (lista de docentes vacía; lo muestra el frontend). */
+    public static final String SIN_DOCENTES_PARA_OPINAR = "No hay docentes disponibles para opinar en esta materia";
+    /** CU09, alt. 7.1 (CU10 encontró una opinión previa). */
+    public static final String OPINION_EXISTENTE = "Ya registraste una opinión sobre este docente en esta materia. "
+            + "Podés modificarla desde Mis opiniones";
+    /** CU09, alt. 10.1, y CU12, alt. 4.1. */
+    public static final String PREGUNTA_OBLIGATORIA = "Esta pregunta es obligatoria";
+    /** CU09, paso 12. */
+    public static final String OPINION_REGISTRADA = "Tu opinión fue registrada correctamente";
+    /** CU09, flujo de excepción. */
+    public static final String CARGA_OPINION_CANCELADA = "La carga de la opinión ha sido cancelada";
+    /** CU11, alt. 2.1 (lista de carreras vacía; lo muestra el frontend). */
+    public static final String SIN_OPINIONES_PROPIAS = "Todavía no realizaste opiniones";
+    /** CU12, paso 6. */
+    public static final String OPINION_MODIFICADA = "Tu opinión fue modificada correctamente";
+    /** CU12, flujo de excepción. */
+    public static final String MODIFICACION_OPINION_CANCELADA = "La modificación de la opinión ha sido cancelada";
+
     // ---- Mensajes que no figuran en las fichas (decisión 33)
+    /** CU09: la materia no está entre las materias en curso del alumno (con carrera y materia activas). */
+    public static final String MATERIA_NO_EN_CURSO = "La materia seleccionada no se encuentra en curso.";
+    /** CU09: el docente no está activo o no tiene una asignación activa en la combinación. */
+    public static final String DOCENTE_SIN_ASIGNACION_ACTIVA = "El docente no tiene una asignación activa en esta materia y carrera.";
+    /** CU12: la carrera, la materia o el docente están inactivos, o el docente no tiene una asignación activa. */
+    public static final String OPINION_NO_MODIFICABLE = "La opinión no puede modificarse.";
+    /** CU12: la opinión no existe o es de otro alumno. */
+    public static final String OPINION_NO_ENCONTRADA = "La opinión seleccionada no existe.";
+    /** CU09 y CU12: puntuación fuera de rango. */
+    public static final String ARANIAS_INVALIDAS = "Elegí de 1 a 5 arañas.";
     /** CU07 y CU08: la carrera pedida no existe. */
     public static final String CARRERA_NO_ENCONTRADA = "La carrera seleccionada no existe.";
     /** CU07 y CU08: la materia no está asociada a la carrera. */
