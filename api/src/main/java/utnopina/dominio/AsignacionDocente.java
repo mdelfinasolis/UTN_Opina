@@ -78,8 +78,18 @@ public class AsignacionDocente {
 
     /** Desactiva la asignación registrando la fecha de baja de hoy (RF36). */
     public void desactivar() {
+        desactivar(LocalDate.now());
+    }
+
+    /**
+     * Desactiva la asignación con una fecha de baja dada (RF36). Los gestores pasan la fecha del reloj de la
+     * aplicación, así las pruebas no dependen del día en que corren.
+     *
+     * @param fecha fecha de baja
+     */
+    public void desactivar(LocalDate fecha) {
         this.estado = EstadoRegistro.INACTIVO;
-        this.fechaBaja = LocalDate.now();
+        this.fechaBaja = fecha;
     }
 
     /** @return identificador */

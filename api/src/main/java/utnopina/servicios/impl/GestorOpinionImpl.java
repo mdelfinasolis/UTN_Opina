@@ -1,13 +1,11 @@
 package utnopina.servicios.impl;
 
-import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -19,7 +17,6 @@ import utnopina.dominio.Alumno;
 import utnopina.dominio.Carrera;
 import utnopina.dominio.CarreraMateria;
 import utnopina.dominio.Docente;
-import utnopina.dominio.MateriaEnCurso;
 import utnopina.dominio.Opinion;
 import utnopina.dominio.Pregunta;
 import utnopina.dominio.Respuesta;
@@ -58,8 +55,6 @@ import utnopina.servicios.TipoError;
 @Transactional(readOnly = true)
 public class GestorOpinionImpl implements IGestorOpinion {
 
-    private static final Collator COLLATOR = Collator.getInstance(Locale.of("es", "AR"));
-
     private final OpinionDAO opinionDAO;
     private final PreguntaDAO preguntaDAO;
     private final MateriaEnCursoDAO materiaEnCursoDAO;
@@ -93,7 +88,7 @@ public class GestorOpinionImpl implements IGestorOpinion {
         // El DAO las ordena por carrera y por materia (collation en español).
         return materiaEnCursoDAO.listarPorAlumno(legajo).stream()
                 .filter(m -> m.getCarreraMateria().estaVigente())
-                .map(GestorOpinionImpl::aDTO)
+                .map(Conversores::materiaEnCurso)
                 .toList();
     }
 
@@ -103,7 +98,7 @@ public class GestorOpinionImpl implements IGestorOpinion {
         return asignacionDAO.listarActivas(idCarrera, idMateria).stream()
                 .map(a -> a.getDocente())
                 .filter(Docente::estaActivo)
-                .map(d -> new DocenteDTO(d.getDni(), d.getNombre(), d.getApellido(), d.getEstado().name()))
+                .map(Conversores::docente)
                 .toList();
     }
 
@@ -137,8 +132,8 @@ public class GestorOpinionImpl implements IGestorOpinion {
         return opinionDAO.listarPorAlumno(legajo).stream()
                 .filter(o -> o.getCarreraMateria().getCarrera().getId().equals(idCarrera))
                 .sorted(Comparator.comparingInt((Opinion o) -> o.getCarreraMateria().getAnioPlan())
-                        .thenComparing(o -> o.getCarreraMateria().getMateria().getNombre(), COLLATOR)
-                        .thenComparing(o -> o.getDocente().getApellidoYNombre(), COLLATOR))
+                        .thenComparing(o -> o.getCarreraMateria().getMateria().getNombre(), Conversores.ALFABETICO)
+                        .thenComparing(o -> o.getDocente().getApellidoYNombre(), Conversores.ALFABETICO))
                 .map(o -> new OpinionPropiaDTO(o.getId(), o.getDocente().getApellidoYNombre(),
                         o.getCarreraMateria().getMateria().getNombre(), o.getCarreraMateria().getCarrera().getNombre(),
                         o.getCarreraMateria().getAnioPlan(), respuestasDTO(o), esModificable(o)))
@@ -167,8 +162,8 @@ public class GestorOpinionImpl implements IGestorOpinion {
                 .map(o -> o.getCarreraMateria().getCarrera())
                 .collect(Collectors.toMap(Carrera::getId, Function.identity(), (a, b) -> a, LinkedHashMap::new))
                 .values().stream()
-                .sorted(Comparator.comparing(Carrera::getNombre, COLLATOR))
-                .map(c -> new CarreraDTO(c.getId(), c.getNombre(), c.getEstado().name()))
+                .sorted(Comparator.comparing(Carrera::getNombre, Conversores.ALFABETICO))
+                .map(Conversores::carrera)
                 .toList();
     }
 
@@ -258,11 +253,5 @@ public class GestorOpinionImpl implements IGestorOpinion {
                         ? new RespuestaDTO(r.getPregunta().getId(), p.getAranias(), null)
                         : new RespuestaDTO(r.getPregunta().getId(), null, ((RespuestaSiNo) r).isValor()))
                 .toList();
-    }
-
-    private static MateriaEnCursoDTO aDTO(MateriaEnCurso m) {
-        CarreraMateria cm = m.getCarreraMateria();
-        return new MateriaEnCursoDTO(m.getId(), m.getAlumno().getLegajo(), cm.getCarrera().getId(),
-                cm.getCarrera().getNombre(), cm.getMateria().getId(), cm.getMateria().getNombre());
     }
 }
