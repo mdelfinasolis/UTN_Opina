@@ -356,6 +356,36 @@ Convenciones:
 
 ---
 
+### 4.9 Decisiones de la etapa 7 (importación, CU36)
+
+70. **Formatos de archivo.** Se aceptan `.csv` y `.xlsx` (CU36, paso 2); `.xls` y cualquier otra extensión dan 400 "Elegí un archivo .csv o .xlsx de hasta 5 MB.". En el CSV:
+    - el separador es la coma, pero si la primera línea no tiene comas y sí punto y coma, se usa `;`;
+    - se lee en UTF-8 (con o sin BOM), y si los bytes no son UTF-8 válido se lee en Windows-1252.
+
+    Así funciona sin cambios el "CSV (delimitado por comas)" que guarda Excel con la configuración regional en español. En el `.xlsx` se lee la primera hoja con el formato que muestra Excel. Un DNI o un legajo cargado como número se lee sin decimales ni separadores de miles. Las fórmulas se evalúan.
+71. **Encabezados.** Se comparan sin distinguir mayúsculas y sin espacios sobrantes (" DNI " = "dni"). El orden de las columnas no importa y las columnas de más se ignoran. Las columnas requeridas son las de CU36 (observaciones), en minúsculas:
+    - alumnos: `legajo, dni, nombre, apellido, correo_institucional, carreras`;
+    - carreras: `nombre`;
+    - materias: `nombre, descripcion`;
+    - docentes: `dni, nombre, apellido`;
+    - asociaciones: `carrera, materia, anio_plan`;
+    - materias en curso: `legajo_alumno, carrera, materia`;
+    - asignaciones: `dni_docente, carrera, materia`.
+
+    Si falta alguna, no se registra ninguna fila (CU36, alt. 5.1). La respuesta es 400 con el mensaje de la ficha y el detalle en `errores.archivo` ("Columnas faltantes: dni, apellido.").
+72. **Número de fila = número de fila de la planilla.** El encabezado es la fila 1. Las filas en blanco no se cuentan como registradas ni como rechazadas, pero sí ocupan su número, para que el administrador encuentre la fila tal como la ve en Excel.
+73. **Una fila, una transacción.** `GestorImportacionImpl` no es transaccional, y cada fila se registra llamando al gestor de la carga individual (decisión 17), que abre su propia transacción. Así, una fila rechazada no deshace las anteriores, y las repetidas dentro del mismo archivo se detectan como duplicadas al llegar a la segunda.
+74. **Motivo del rechazo.** Es el mismo texto que vería el administrador en la carga individual:
+    - un error de formato u obligatoriedad se informa como "columna: mensaje", con el nombre de la columna del archivo (`correo_institucional`, `anio_plan`, `legajo_alumno`…), y si hay varios se listan todos en el orden del formulario;
+    - un duplicado o una regla de negocio (409/422/404) usa el mensaje de la ficha, sin columna;
+    - una carrera o materia que no existe o está inactiva da "carrera: No existe una carrera activa llamada «X».";
+    - un error no previsto en una fila da "No se pudo registrar la fila." y se registra en el log, sin detener la importación.
+
+    En alumnos, la columna `carreras` admite varias carreras separadas por `|`.
+75. **Tamaño.** El máximo de 5 MB (CU36, paso 2; `importacion.tamanio-maximo`) lo controla `GestorImportacionImpl` y da 400 con el mismo mensaje de formato. El límite de multipart de Spring es de 6 MB, así que un archivo todavía más grande corta la subida antes de leerla. `ManejadorGlobalExcepciones` lo transforma en el mismo 400, en lugar de un 413 o 500 técnico. Un archivo vacío cuenta como "archivo obligatorio". Uno que no se puede leer (por ejemplo, un texto renombrado a `.xlsx`, o una comilla sin cerrar) da 400 "No se pudo leer el archivo. Verificá que sea un CSV o un Excel (.xlsx) válido.".
+76. **Resultado.** Con el archivo leído, la respuesta es siempre 200 con `ResultadoImportacionDTO`, aunque se hayan rechazado todas las filas (CU36, paso 8). El frontend arma con eso el resumen. Las cuentas de alumnos importadas quedan en `PENDIENTE_ACTIVACION`, igual que en CU15.
+77. **`GenericDAOJPA.primero`.** Ahora lee la lista (de a lo sumo una fila) en lugar de un stream. Fuera de una transacción, que es el caso de las búsquedas por nombre de la importación, el `EntityManager` compartido se cierra al volver de la llamada, y el stream quedaba leyendo un `ResultSet` cerrado. El cambio no altera el comportamiento dentro de una transacción. Se detectó en `etapa7_importacion.sh`, y las etapas 3 a 6 siguen en verde.
+
 ## 5. Datos de prueba previstos (`seed.sql`)
 
 | Dato | Contenido |
@@ -445,6 +475,14 @@ Detalle que **no figura en el diagrama** (para incorporar si el equipo lo consid
 | D26 | `ManejadorGlobalExcepciones` (`presentacion`) | Además de los de D24, manejadores de 400 para los errores de formato que detecta Spring antes de llegar al controlador: parámetros validados (`HandlerMethodValidationException`, `ConstraintViolationException`), tipo de parámetro incorrecto, parámetro o encabezado faltante; 404 para ruta inexistente; 405/415 para método o tipo de contenido no admitido | Sin ellos, un DNI mal escrito en la ruta de CU08 o letras en un id respondían 500 "Ocurrió un error inesperado" (lo detectó la prueba de la etapa 4). |
 | D27 | `GestorMateriaImpl` (`servicios.impl`) | `- carreraMateriaDAO: CarreraMateriaDAO` (la hoja 4 solo tiene `materiaDAO`) | CU22, paso 4: el listado muestra las "carreras asociadas" de cada materia (`MateriaDTO.carreras`). Se leen las asociaciones una vez por búsqueda y se agrupan por materia. |
 | D28 | `AsignacionDocente` (`dominio`) | `+ desactivar(fecha: LocalDate): void` (se conserva `desactivar()`) | CU29 y CU35 registran la fecha de baja con el `Clock` de la aplicación, como el resto de las fechas, y las pruebas no dependen del día en que corren. |
+| D29 | `LectorArchivoFactory` (`infraestructura.importacion`) y clase nueva `ArchivoIlegibleException` | `+ admite(nombreArchivo: String): boolean`; `LectorArchivo.leer` lanza `ArchivoIlegibleException` | CU36, paso 2: el gestor rechaza la extensión antes de leer (400 de formato). Un archivo con la extensión correcta pero contenido ilegible se distingue de un error interno (decisión 75). |
+| D30 | `GestorImportacionImpl` (`servicios.impl`) | `- tamanioMaximo: long` (propiedad `importacion.tamanio-maximo`, 5 MB por defecto, `ImportadorDatos.TAMANIO_MAXIMO`) | CU36, paso 2. Es configurable, y las pruebas lo usan con un valor chico. |
+| D31 | `ManejadorGlobalExcepciones` (`presentacion`) | `+ manejarArchivoGrande(e: MaxUploadSizeExceededException): ResponseEntity<ErrorDTO>` (400) | Decisión 75: un archivo que supera el límite de multipart recibe el mismo mensaje que uno de más de 5 MB. |
+
+Métodos de apoyo de la importación, sin efecto en las interfaces:
+- `Fila`: `estaVacia()` y `getNumero()`;
+- `ArchivoTabular`: `normalizarEncabezado(String)`, `getEncabezados()` y `getFilas()`;
+- `ImportadorDatos`: ayudas protegidas para las subclases (`carreraActiva`, `materiaActiva`, `entero`, `exigirEntero`, `exigirCarreraYMateria`, `columna`).
 
 Clases de apoyo sin efecto en el diseño: `ValidadorCampos` (validación de formato de las cargas del administrador en la capa de negocio, decisión 60), `Conversores` (entidad → DTO y orden alfabético es-AR compartidos por los gestores), `Mensajes` (textos de las fichas en un solo lugar; también la leyenda de RNF14), `Formatos` (expresiones regulares de los DTO), `ControlContrasena` (control común de RF02 en los gestores), `ConfiguracionSeguridad` y `ConfiguracionWeb` (beans, CORS, registro de `FiltroSesion`, OpenAPI). `CambioContrasenaDTO` tiene el grupo de validación `ConContrasenaActual`, que usa solo CU06.
 

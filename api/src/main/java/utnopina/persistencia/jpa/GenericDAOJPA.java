@@ -62,12 +62,15 @@ public abstract class GenericDAOJPA<T, ID> implements GenericDAO<T, ID> {
     /**
      * Devuelve el primer resultado de una consulta, si existe.
      *
+     * <p>Lee la lista (de a lo sumo una fila) y no un stream: fuera de una transacción el EntityManager compartido
+     * se cierra al volver de la llamada, y un stream perezoso quedaría leyendo un ResultSet cerrado.</p>
+     *
      * @param consulta consulta tipada
      * @param <R>      tipo de resultado
      * @return primer resultado, o vacío
      */
     protected static <R> Optional<R> primero(TypedQuery<R> consulta) {
-        return consulta.setMaxResults(1).getResultStream().findFirst();
+        return consulta.setMaxResults(1).getResultList().stream().findFirst();
     }
 
     /**

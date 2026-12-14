@@ -29,3 +29,6 @@ frontend/.env*.local
 *.iml
 .DS_Store
 Thumbs.db
+
+# Archivos generados por pruebas/etapa7_importacion.sh
+pruebas/.tmp/
