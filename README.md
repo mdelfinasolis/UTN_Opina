@@ -119,6 +119,20 @@ El encabezado de `seed.sql` resume las opiniones cargadas por docente, materia y
 
 Los códigos de verificación y los enlaces de recuperación llegan a Mailpit: http://localhost:8025.
 
+### Pruebas unitarias y cobertura
+
+`./mvnw test` corre 328 pruebas (JUnit 5 + Mockito, sin base de datos) y deja el reporte de JaCoCo en `api/target/site/jacoco/index.html`:
+
+| Capa | Pruebas | Qué verifican |
+|---|---|---|
+| `servicios.impl` | `Gestor*ImplTest`, `CalculadorValoracionTest`, `InicializadorAdministradorTest` | flujos principales y alternativos de cada CU con DAO simulados (`DAOFactory.establecerInstancia`) |
+| `presentacion` | `ControladorAccesoTest`, `ControladorOpinionesTest`, `ControladorAdministracionTest` | contrato HTTP de los 38 CU con MockMvc: ruta, código (200/201/204/400/401/403/404/409/422/503), errores por campo y que el gestor reciba lo que corresponde |
+| `presentacion` | `ManejadorGlobalExcepcionesTest`, `FiltroSesionTest` | traducción de cada excepción a su código y mensaje; sesión, rol e inactividad |
+| `infraestructura` | importación (lectores CSV/XLSX, fábricas, importadores), correo, seguridad | formatos de archivo, plantillas de correo escapadas, hash y reglas de contraseña (RF02) |
+| `dominio` | `RespuestaTest` | rango de arañas y Sí/No al registrar y modificar respuestas |
+
+Cobertura de líneas: 82% en total. Los servicios clave (`GestorOpinionImpl`, `GestorCuentaImpl`, `ValidadorContrasena`, `GestorImportacionImpl`) están al 100% y `CalculadorValoracion` al 96%. Los DAO JPA se prueban contra PostgreSQL con `PersistenciaDAOJPAIT` (requiere la base levantada).
+
 ### Pruebas de punta a punta
 
 ```bash
