@@ -319,7 +319,7 @@ verificar "DNI e inactivo" "$(js 'j.elementos.map(a => a.legajo + " " + a.estado
 llamar 200 GET "/admin/alumnos?legajo=01000" "" "$ADMIN"
 verificar "sin resultados" "$(total)" "0"
 llamar 400 GET "/admin/alumnos?legajo=abc" "" "$ADMIN"
-debe_decir '"legajo":"El valor ingresado no tiene el formato correcto."'
+debe_decir '"legajo":"Ingresá un número entero de 1 a 99999."'
 llamar 400 GET "/admin/alumnos?legajo=100000" "" "$ADMIN"
 debe_decir '"legajo":"Ingresá un número entero de 1 a 99999."'
 
