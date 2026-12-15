@@ -84,6 +84,16 @@ psql -h localhost -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 -f db/schema.sql
 psql -h localhost -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 -f db/seed.sql
 ```
 
+### Datos de demostración (opcional)
+
+`db/demo/demo.sql` agrega datos inventados para mostrar la aplicación con más contenido. Suma 18 docentes, 70 alumnos (legajos 26001 a 26070, contraseña `Opina2026`), planes de estudio para Civil e Industrial, asignaciones en casi todas las materias de Sistemas y 231 opiniones con puntajes variados. Se ejecuta después del seed:
+
+```bash
+docker exec -i utn-opina-db psql -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 < db/demo/demo.sql
+```
+
+No cambia los casos del seed: los alumnos, docentes y opiniones de `seed.sql` siguen igual, salvo que Camila suma Desarrollo de Software y Sistemas Operativos a sus materias en curso. Aun así, **las pruebas de punta a punta se corren solo con el seed**, porque están escritas sobre sus datos exactos. Por eso el archivo está en una subcarpeta y no se carga en el arranque automático. Para volver a los datos de prueba, se recargan `schema.sql` y `seed.sql`.
+
 Si se crea la base a mano en otro servidor, conviene usar la intercalación ICU en español. Sin ella, los listados alfabéticos ordenan mal las tildes y la ñ:
 
 ```sql
