@@ -49,7 +49,7 @@ Navegador ──HTTPS──▶ Nginx (prod) ──▶ frontend Next.js :3000  (A
 
 - Cliente `fetch` tipado contra `NEXT_PUBLIC_API_URL`. El token de sesión se guarda en `sessionStorage`. Si la API responde 401, se borra la sesión y se redirige al ingreso que corresponde.
 - Estética del prototipo: azul marino `#0A1F44`, azul `#1B4F9C`, fondo `#F3F5F9`, Space Grotesk para títulos e Inter para texto, escala SVG de "arañas", diseño responsive.
-- Logo en `/frontend/public/logo-utn.png`.
+- Logo: el símbolo de la UTN en SVG (`components/SimboloUtn.tsx`), azul sobre fondo claro y blanco sobre el marino. Es también la "araña" de las puntuaciones y el ícono de la pestaña.
 - Validación en el cliente con los mismos límites que el backend (`lib/validaciones.ts`).
 - Cada formulario tiene estados de carga, botones deshabilitados mientras se procesa y modales de confirmación.
 
@@ -433,6 +433,7 @@ Convenciones:
     | etapa 8 | 22 |
 
     `mvn verify` da 333 pruebas unitarias sin fallas, con 82,4% de líneas y 81,1% de ramas.
+97. **Símbolo de la UTN como logo y como "araña".** Las "arañas" de la escala de puntuación son el símbolo de la UTN, no un arácnido. `components/SimboloUtn.tsx` lo dibuja en SVG con `currentColor`. Se usa en el logo (azul sobre fondo claro, blanco sobre el marino), en la escala de solo lectura y en el selector del cuestionario (azul las elegidas, gris las demás), y como ícono de la pestaña (`app/icon.svg`, que reemplaza al `favicon.ico` de Next). Ya no hace falta el archivo `public/logo-utn.png`.
 
 ## 5. Datos de prueba previstos (`seed.sql`)
 

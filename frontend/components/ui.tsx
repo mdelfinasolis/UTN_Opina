@@ -3,22 +3,13 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { arania, unDecimal } from "@/lib/formato";
 import { MENSAJES } from "@/lib/mensajes";
+import SimboloUtn from "./SimboloUtn";
 
 /* ------------------------------------------------------------------ Arañas (RF11 y RF13) */
 
-/** Ícono de araña del prototipo. */
+/** "Araña" de puntaje: el símbolo de la UTN. */
 function IconoArania({ tamanio, color }: { tamanio: number; color: string }) {
-  return (
-    <svg width={tamanio} height={tamanio} viewBox="0 0 24 24" aria-hidden="true" style={{ color }}>
-      <g fill="currentColor">
-        <circle cx="12" cy="7.5" r="3" />
-        <ellipse cx="12" cy="15" rx="4" ry="5" />
-      </g>
-      <g stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round">
-        <path d="M9.5 11 5 8 3 3.5M14.5 11 19 8l2-4.5M8.5 14H3.5L2 17.5M15.5 14h5l1.5 3.5M9 17l-3.5 3L5 23M15 17l3.5 3 .5 3" />
-      </g>
-    </svg>
-  );
+  return <SimboloUtn tamanio={tamanio} color={color} />;
 }
 
 /**
