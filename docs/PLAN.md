@@ -433,7 +433,7 @@ Convenciones:
     | etapa 8 | 22 |
 
     `mvn verify` da 333 pruebas unitarias sin fallas, con 82,4% de líneas y 81,1% de ramas.
-97. **Símbolo de la UTN como logo y como "araña".** Las "arañas" de la escala de puntuación son el símbolo de la UTN, no un arácnido. `components/SimboloUtn.tsx` lo dibuja en SVG con `currentColor`. Se usa en el logo (azul sobre fondo claro, blanco sobre el marino), en la escala de solo lectura y en el selector del cuestionario (azul las elegidas, gris las demás), y como ícono de la pestaña (`app/icon.svg`, que reemplaza al `favicon.ico` de Next). Ya no hace falta el archivo `public/logo-utn.png`.
+97. **Símbolo de la UTN como logo y como "araña".** Las "arañas" de la escala de puntuación son el símbolo de la UTN, no un arácnido. `components/SimboloUtn.tsx` lo dibuja en SVG con `currentColor`. Se usa en el logo (azul sobre fondo claro, blanco sobre el marino), en la escala de solo lectura y en el selector del cuestionario (azul las elegidas, gris las demás), y como ícono de la pestaña (`app/icon.svg`, que reemplaza al `favicon.ico` de Next). Ya no hace falta el archivo `public/logo-utn.png`. En la interfaz no aparece la palabra "arañas": la escala se lee como puntaje ("4 puntos", "3,5 de 5", "Elegí un puntaje de 1 a 5"), y la API usa el mismo texto en su mensaje de validación.
 
 ## 5. Datos de prueba previstos (`seed.sql`)
 

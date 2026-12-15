@@ -323,7 +323,7 @@ public final class Mensajes {
     /** CU12: la opinión no existe o es de otro alumno. */
     public static final String OPINION_NO_ENCONTRADA = "La opinión seleccionada no existe.";
     /** CU09 y CU12: puntuación fuera de rango. */
-    public static final String ARANIAS_INVALIDAS = "Elegí de 1 a 5 arañas.";
+    public static final String ARANIAS_INVALIDAS = "Elegí un puntaje de 1 a 5.";
     /** CU07 y CU08: la carrera pedida no existe. */
     public static final String CARRERA_NO_ENCONTRADA = "La carrera seleccionada no existe.";
     /** CU07 y CU08: la materia no está asociada a la carrera. */

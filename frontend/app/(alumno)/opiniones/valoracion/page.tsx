@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Aranias, Cargando, LeyendaValoraciones, Vacio } from "@/components/ui";
 import { ErrorApi, mensajeDe, pedir } from "@/lib/api";
 import { PREGUNTAS } from "@/lib/cuestionario";
-import { arania, cantidadOpiniones, unDecimal } from "@/lib/formato";
+import { cantidadOpiniones, puntos, unDecimal } from "@/lib/formato";
 import type { CaracteristicaDTO, DocenteMateriaDTO, PlanCarreraDTO, ResumenSiNoDTO, ValoracionDTO } from "@/lib/tipos";
 
 /** Encabezado del docente, la materia y la carrera. */
@@ -32,7 +32,7 @@ function TarjetaCaracteristica({ c }: { c: CaracteristicaDTO }) {
           const cantidad = c.cantidadPorPuntuacion[n - 1] ?? 0;
           return (
             <div key={n} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "var(--texto-suave)" }}>
-              <dt style={{ width: 60 }}>{arania(n)}</dt>
+              <dt style={{ width: 60 }}>{puntos(n)}</dt>
               <div style={{ flex: 1, height: 8, borderRadius: 99, background: "var(--linea)", overflow: "hidden" }} aria-hidden="true">
                 <div style={{ height: "100%", borderRadius: 99, background: "var(--azul)", width: `${Math.round((cantidad / maximo) * 100)}%` }} />
               </div>

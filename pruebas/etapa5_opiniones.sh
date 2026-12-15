@@ -83,7 +83,7 @@ debe_decir "Ya registraste una opinión sobre este docente en esta materia. Pod�
 paso "Alt. 10: preguntas sin responder (y una puntuación fuera de rango)"
 llamar 400 POST /opiniones "$(opinion $FERREYRA "$ISI" "$BD" null null 5 null 4 9 4 true)" "$CAMILA"
 verificar "errores por pregunta" "$(js 'JSON.stringify(j.errores)')" \
-    '{"pregunta1":"Esta pregunta es obligatoria","pregunta3":"Esta pregunta es obligatoria","pregunta5":"Elegí de 1 a 5 arañas."}'
+    '{"pregunta1":"Esta pregunta es obligatoria","pregunta3":"Esta pregunta es obligatoria","pregunta5":"Elegí un puntaje de 1 a 5."}'
 llamar 400 POST /opiniones "{\"dniDocente\":\"$FERREYRA\",\"idCarrera\":$ISI,\"idMateria\":$BD}" "$CAMILA"
 verificar "sin respuestas: las 7 son obligatorias" "$(js 'Object.keys(j.errores).join(",")')" "pregunta1,pregunta2,pregunta3,pregunta4,pregunta5,pregunta6,pregunta7"
 verificar "no se guardó nada" "$(sql "SELECT COUNT(*) FROM opinion WHERE legajo_alumno = 24817")" "1"
