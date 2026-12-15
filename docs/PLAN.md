@@ -405,6 +405,35 @@ Convenciones:
 89. **Letras en el legajo de un filtro.** La prueba de CU14 mostró una diferencia: `?legajo=abc` respondía "El valor ingresado no tiene el formato correcto.", y `?legajo=100000`, el formato del legajo. Ahora un valor que no se puede convertir en un campo de legajo da el mismo "Ingresá un número entero de 1 a 99999." que en el cuerpo JSON y en la ruta, como pide la ficha ("debajo de cada campo erróneo se muestra el formato requerido"). Se actualizó `etapa6_admin.sh` (259 verificaciones en verde).
 90. **Qué queda fuera de la cobertura unitaria.** Las clases de configuración de Spring (`ConfiguracionWeb`, `ConfiguracionSeguridad`) se ejercitan al arrancar la API y en las pruebas de punta a punta. Los DAO JPA se prueban contra PostgreSQL en `PersistenciaDAOJPAIT`, que corre aparte porque necesita la base. Con eso, la cobertura unitaria de líneas es del 82%, y los servicios clave de la etapa están en 96% a 100%.
 
+### 4.12 Decisiones de la etapa 10 (README, seed y despliegue)
+
+91. **Despliegue según el diagrama.** `docker-compose.yml` levanta los tres contenedores del diagrama de despliegue: `proxy` (Nginx 1.27), `frontend` (Node.js 20) y `api` (Java 21 Eclipse Temurin). PostgreSQL 16 y el SMTP institucional quedan como servidores externos, configurados en `deploy/produccion.env`, que no se versiona. Imágenes:
+    - `api`: el JDK compila con el `./mvnw` del proyecto y la imagen final lleva solo el JRE, con un usuario sin privilegios.
+    - `frontend`: servidor standalone de Next.js, compilado con `NEXT_PUBLIC_API_URL=/api`, así que el navegador llama a la API por el mismo origen y no hace falta CORS.
+
+    Ambas usan variantes Alpine. Compilar e instalar en una sola etapa evita duplicar `node_modules` en la imagen intermedia.
+92. **Nginx.** Redirige HTTP a HTTPS (RNF03), acepta solo TLS 1.2 y 1.3, negocia HTTP/2 y agrega HSTS, `nosniff`, `X-Frame-Options` y `Referrer-Policy`. Deriva `/api/` a la API y el resto al frontend. Swagger no queda expuesto. La prueba del despliegue encontró dos problemas:
+    - La plantilla se llamaba `utn-opina.conf.template`, así que el sitio de ejemplo de la imagen seguía respondiendo en el puerto 80 con 404 en lugar de redirigir. Ahora es `default.conf.template` y lo reemplaza.
+    - Un archivo de más de 7 MB recibía la página 413 de Nginx en lugar del mensaje de CU36 (`etapa7_importacion.sh` a través del proxy). Ahora Nginx responde en `/api/` con el mismo 400 y el mismo JSON que la API (`DATOS_INVALIDOS` y `errores.archivo = FORMATO_ARCHIVO`).
+93. **Estado conservado entre navegaciones.** Con `cacheComponents`, Next.js 16 no desmonta las rutas ni los layouts que se dejan: los oculta con `<Activity>` y conserva su estado, incluso si cambia el usuario. La prueba en el navegador encontró tres errores por eso, y los tres se corrigieron:
+    - **CU08:** pasar de un docente con valoración a otro con menos de 3 opiniones mostraba el scoring del anterior junto al aviso "Aún no hay suficientes opiniones" (violaba RNF15). Ahora el detalle tiene como clave carrera, materia y docente.
+    - **CU12:** cancelar cambios y volver a entrar mostraba los cambios cancelados como si estuvieran guardados. Ahora el formulario tiene como clave `bfcacheId`: cada entrada desde Mis opiniones parte de lo guardado, y Atrás del navegador sigue restaurando.
+    - **CU04:** después de cerrar sesión, el siguiente usuario de la misma pestaña encontraba "Cerrar sesión" deshabilitado, porque quedaba el estado `cerrando` del layout. Ahora `ProveedorSesion` vuelve a crear el árbol cuando cambia el token.
+94. **Valoración sin parámetros.** `/opiniones/valoracion` sin carrera, materia y docente (enlace roto o escrito a mano) llamaba a `/docentes//valoracion` y mostraba "El recurso solicitado no existe". Ahora vuelve a `/opiniones` sin llamar a la API.
+95. **Prueba en el navegador.** `pruebas/navegador/recorrido.mjs` maneja Chrome headless por el protocolo DevTools, sin dependencias nuevas. Escribe con eventos de teclado, navega con clics (navegación del lado del cliente, que es donde aparecen los errores de la decisión 93) y falla ante excepciones JS, `console.error` o respuestas 5xx. Cubre ingreso y validaciones, CU07 y CU08 con y sin mínimo, CU09 y CU10, CU12 con cancelación, CU04 con cambio de usuario, CU13 con la contraseña inicial y todas las pantallas del administrador. Resultado: 59 verificaciones en verde, contra `next start` y contra el despliegue en HTTPS.
+96. **Recorrido de los 38 CU con el seed.** `seed.sql` tiene todos los casos de la sección 5 y no cambió en esta etapa. Las pruebas de punta a punta recargan la base y cubren los 38 CU con sus flujos alternativos. Se corrieron contra la API local y contra el despliegue a través de Nginx, todas en verde en los dos casos:
+
+    | Prueba | Verificaciones |
+    |---|---|
+    | etapa 3 | 153 |
+    | etapa 4 | 115 |
+    | etapa 5 | 80 |
+    | etapa 6 | 259 |
+    | etapa 7 | 73 |
+    | etapa 8 | 22 |
+
+    `mvn verify` da 333 pruebas unitarias sin fallas, con 82,4% de líneas y 81,1% de ramas.
+
 ## 5. Datos de prueba previstos (`seed.sql`)
 
 | Dato | Contenido |
@@ -433,7 +462,7 @@ Convenciones:
 | 7 | `feature/importacion` | CU36 | CSV y XLSX con filas válidas y rechazadas, archivo de más de 5 MB, columnas faltantes |
 | 8 | `feature/frontend` | todas las pantallas | `npm run lint`, `npm run build` y `pruebas/etapa8_frontend.mjs` (pedidos de las pantallas y CORS) |
 | 9 | `feature/tests` | JUnit 5 + Mockito, 80% o más en `GestorOpinionImpl`, `GestorCuentaImpl` y `CalculadorValoracion` (y `ValidadorContrasena`) | `mvn test` en verde y reporte JaCoCo en `api/target/site/jacoco/index.html` |
-| 10 | `feature/readme-seed` | README completo y `seed.sql` final | recorrido de los 38 CU con el seed; `PLAN.md` actualizado con lo hecho y lo probado |
+| 10 | `feature/readme-seed` | README completo, `seed.sql` final y despliegue (`docker-compose.yml`, `deploy/`) | recorrido de los 38 CU con el seed (pruebas de punta a punta y `pruebas/navegador/recorrido.mjs`), también contra el despliegue en HTTPS; `PLAN.md` actualizado con lo hecho y lo probado |
 
 Commits con Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`), uno o más por etapa.
 
