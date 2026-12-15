@@ -301,7 +301,7 @@ export default function Acceso() {
 
       {vista === "ingreso" && (
         <form onSubmit={ingresar} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <TituloAcceso titulo="¡Hola de nuevo!" bajada="Ingresá con tu legajo y tu contraseña." />
+          <TituloAcceso titulo="Iniciar sesión" bajada="Ingresá con tu legajo y tu contraseña." />
           <Campo etiqueta="Legajo" inputMode="numeric" maxLength={5} placeholder="Ej.: 24817" autoComplete="username" value={legajo} onChange={(e) => setLegajo(e.target.value.replace(/\D/g, ""))} error={errores.legajo} />
           <Campo etiqueta="Contraseña" type="password" maxLength={64} placeholder="Tu contraseña" autoComplete="current-password" value={contrasena} onChange={(e) => setContrasena(e.target.value)} error={errores.contrasena} />
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: -6 }}>
