@@ -277,7 +277,7 @@ export const MENSAJES = {
   /** CU12: la opinión no existe o es de otro alumno. */
   OPINION_NO_ENCONTRADA: "La opinión seleccionada no existe.",
   /** CU09 y CU12: puntuación fuera de rango. */
-  ARANIAS_INVALIDAS: "Elegí de 1 a 5 arañas.",
+  ARANIAS_INVALIDAS: "Elegí un puntaje de 1 a 5.",
   /** CU07 y CU08: la carrera pedida no existe. */
   CARRERA_NO_ENCONTRADA: "La carrera seleccionada no existe.",
   /** CU07 y CU08: la materia no está asociada a la carrera. */

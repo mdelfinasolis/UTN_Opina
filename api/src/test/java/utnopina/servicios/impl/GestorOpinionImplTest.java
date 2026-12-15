@@ -246,7 +246,7 @@ class GestorOpinionImplTest {
             assertThat(e.getErrores()).containsExactly(
                     org.assertj.core.api.Assertions.entry("pregunta1", "Esta pregunta es obligatoria"),
                     org.assertj.core.api.Assertions.entry("pregunta3", "Esta pregunta es obligatoria"),
-                    org.assertj.core.api.Assertions.entry("pregunta4", "Elegí de 1 a 5 arañas."));
+                    org.assertj.core.api.Assertions.entry("pregunta4", "Elegí un puntaje de 1 a 5."));
             verify(opinionDAO, never()).guardar(any());
         }
 

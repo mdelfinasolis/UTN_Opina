@@ -36,9 +36,9 @@ export function cantidadOpiniones(n: number): string {
   return n === 1 ? "1 opinión" : `${n} opiniones`;
 }
 
-/** "1 araña" / "3 arañas". */
-export function arania(n: number): string {
-  return n === 1 ? "1 araña" : `${n} arañas`;
+/** Cantidad de puntos de una respuesta puntuada: "1 punto" / "3 puntos". */
+export function puntos(n: number): string {
+  return n === 1 ? "1 punto" : `${n} puntos`;
 }
 
 /** true si el estado es inactivo. */

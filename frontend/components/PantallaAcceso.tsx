@@ -6,7 +6,7 @@ import { MENSAJES } from "@/lib/mensajes";
 const BENEFICIOS = [
   ["Anónimo de verdad", "Nadie ve quién opinó. La valoración aparece recién con 3 opiniones."],
   ["Por materia y carrera", "Cada docente se valora en el contexto en que dicta."],
-  ["En dos minutos", "7 preguntas, con una escala de 1 a 5 arañas."],
+  ["En dos minutos", "7 preguntas, con un puntaje de 1 a 5."],
 ] as const;
 
 /**
