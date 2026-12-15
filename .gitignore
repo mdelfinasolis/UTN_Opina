@@ -32,3 +32,7 @@ Thumbs.db
 
 # Archivos generados por pruebas/etapa7_importacion.sh
 pruebas/.tmp/
+
+# Despliegue: certificados y variables de producción
+deploy/certs/
+deploy/produccion.env
