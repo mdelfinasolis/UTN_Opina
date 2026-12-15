@@ -26,11 +26,6 @@ public class ControladorAccesoAdmin {
 
     private final IGestorAutenticacion gestorAutenticacion;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorAutenticacion gestor de ingreso y cierre de sesión
-     */
     public ControladorAccesoAdmin(IGestorAutenticacion gestorAutenticacion) {
         this.gestorAutenticacion = gestorAutenticacion;
     }

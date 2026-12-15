@@ -24,11 +24,6 @@ public class ControladorCursada {
 
     private final IGestorCursada gestorCursada;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorCursada gestor de las materias en curso
-     */
     public ControladorCursada(IGestorCursada gestorCursada) {
         this.gestorCursada = gestorCursada;
     }

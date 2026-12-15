@@ -11,11 +11,6 @@ import java.util.Optional;
  */
 public class AdministradorDAOJPA extends GenericDAOJPA<Administrador, Long> implements AdministradorDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public AdministradorDAOJPA(EntityManager em) {
         super(em, Administrador.class);
     }

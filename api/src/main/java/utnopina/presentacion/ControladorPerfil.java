@@ -27,11 +27,6 @@ public class ControladorPerfil {
 
     private final IGestorCuenta gestorCuenta;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorCuenta gestor de la cuenta del alumno
-     */
     public ControladorPerfil(IGestorCuenta gestorCuenta) {
         this.gestorCuenta = gestorCuenta;
     }

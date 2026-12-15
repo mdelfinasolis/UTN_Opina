@@ -16,11 +16,6 @@ import java.util.Optional;
  */
 public class AlumnoDAOJPA extends GenericDAOJPA<Alumno, Integer> implements AlumnoDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public AlumnoDAOJPA(EntityManager em) {
         super(em, Alumno.class);
     }

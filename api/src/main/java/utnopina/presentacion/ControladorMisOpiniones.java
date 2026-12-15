@@ -28,11 +28,6 @@ public class ControladorMisOpiniones {
 
     private final IGestorOpinion gestorOpinion;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorOpinion gestor de las opiniones
-     */
     public ControladorMisOpiniones(IGestorOpinion gestorOpinion) {
         this.gestorOpinion = gestorOpinion;
     }

@@ -16,11 +16,6 @@ import java.util.Optional;
  */
 public class MateriaDAOJPA extends GenericDAOJPA<Materia, Long> implements MateriaDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public MateriaDAOJPA(EntityManager em) {
         super(em, Materia.class);
     }

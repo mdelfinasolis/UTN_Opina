@@ -23,11 +23,6 @@ public class ControladorPlanEstudio {
 
     private final IGestorPlanEstudio gestorPlanEstudio;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorPlanEstudio gestor del plan de estudios
-     */
     public ControladorPlanEstudio(IGestorPlanEstudio gestorPlanEstudio) {
         this.gestorPlanEstudio = gestorPlanEstudio;
     }

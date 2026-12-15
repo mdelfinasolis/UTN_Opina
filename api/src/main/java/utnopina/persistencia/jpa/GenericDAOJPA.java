@@ -26,12 +26,6 @@ public abstract class GenericDAOJPA<T, ID> implements GenericDAO<T, ID> {
 
     private final Class<T> claseEntidad;
 
-    /**
-     * Crea el DAO para una entidad.
-     *
-     * @param em           administrador de entidades
-     * @param claseEntidad clase de la entidad
-     */
     protected GenericDAOJPA(EntityManager em, Class<T> claseEntidad) {
         this.em = em;
         this.claseEntidad = claseEntidad;

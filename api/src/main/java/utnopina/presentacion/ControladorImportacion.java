@@ -26,11 +26,6 @@ public class ControladorImportacion {
 
     private final IGestorImportacion gestorImportacion;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorImportacion gestor de la importación
-     */
     public ControladorImportacion(IGestorImportacion gestorImportacion) {
         this.gestorImportacion = gestorImportacion;
     }

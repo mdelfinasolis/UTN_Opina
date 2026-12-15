@@ -11,11 +11,6 @@ import java.util.List;
  */
 public class MateriaEnCursoDAOJPA extends GenericDAOJPA<MateriaEnCurso, Long> implements MateriaEnCursoDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public MateriaEnCursoDAOJPA(EntityManager em) {
         super(em, MateriaEnCurso.class);
     }

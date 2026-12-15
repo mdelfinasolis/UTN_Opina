@@ -15,11 +15,6 @@ import java.util.Map;
  */
 public class DocenteDAOJPA extends GenericDAOJPA<Docente, String> implements DocenteDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public DocenteDAOJPA(EntityManager em) {
         super(em, Docente.class);
     }

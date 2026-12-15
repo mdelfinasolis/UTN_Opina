@@ -11,11 +11,6 @@ import java.util.List;
  */
 public class PreguntaDAOJPA extends GenericDAOJPA<Pregunta, Long> implements PreguntaDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public PreguntaDAOJPA(EntityManager em) {
         super(em, Pregunta.class);
     }

@@ -12,11 +12,6 @@ import java.util.Optional;
  */
 public class CarreraMateriaDAOJPA extends GenericDAOJPA<CarreraMateria, Long> implements CarreraMateriaDAO {
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public CarreraMateriaDAOJPA(EntityManager em) {
         super(em, CarreraMateria.class);
     }

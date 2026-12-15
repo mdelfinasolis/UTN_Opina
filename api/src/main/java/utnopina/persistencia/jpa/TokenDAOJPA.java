@@ -19,11 +19,6 @@ public class TokenDAOJPA extends GenericDAOJPA<TokenUnSoloUso, Long> implements 
             CodigoVerificacion.TIPO, CodigoVerificacion.class,
             EnlaceRecuperacion.TIPO, EnlaceRecuperacion.class);
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public TokenDAOJPA(EntityManager em) {
         super(em, TokenUnSoloUso.class);
     }

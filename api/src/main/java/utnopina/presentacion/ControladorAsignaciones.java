@@ -23,11 +23,6 @@ public class ControladorAsignaciones {
 
     private final IGestorAsignacion gestorAsignacion;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorAsignacion gestor de las asignaciones
-     */
     public ControladorAsignaciones(IGestorAsignacion gestorAsignacion) {
         this.gestorAsignacion = gestorAsignacion;
     }

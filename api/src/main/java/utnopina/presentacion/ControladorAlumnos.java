@@ -29,11 +29,6 @@ public class ControladorAlumnos {
 
     private final IGestorAlumno gestorAlumno;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorAlumno gestor de alumnos
-     */
     public ControladorAlumnos(IGestorAlumno gestorAlumno) {
         this.gestorAlumno = gestorAlumno;
     }

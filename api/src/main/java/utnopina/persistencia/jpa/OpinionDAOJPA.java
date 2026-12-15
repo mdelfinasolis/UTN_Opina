@@ -14,11 +14,6 @@ public class OpinionDAOJPA extends GenericDAOJPA<Opinion, Long> implements Opini
     private static final String COMBINACION = " o.docente.dni = :dni and o.carreraMateria.carrera.id = :idCarrera"
             + " and o.carreraMateria.materia.id = :idMateria";
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public OpinionDAOJPA(EntityManager em) {
         super(em, Opinion.class);
     }

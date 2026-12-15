@@ -17,11 +17,6 @@ public class AsignacionDocenteDAOJPA extends GenericDAOJPA<AsignacionDocente, Lo
             + " join fetch a.carreraMateria cm join fetch cm.carrera join fetch cm.materia"
             + " where cm.carrera.id = :idCarrera and cm.materia.id = :idMateria";
 
-    /**
-     * Crea el DAO.
-     *
-     * @param em administrador de entidades
-     */
     public AsignacionDocenteDAOJPA(EntityManager em) {
         super(em, AsignacionDocente.class);
     }

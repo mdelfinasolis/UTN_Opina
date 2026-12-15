@@ -36,13 +36,6 @@ public class ControladorCatalogo {
     private final IGestorMateria gestorMateria;
     private final IGestorDocente gestorDocente;
 
-    /**
-     * Crea el controlador.
-     *
-     * @param gestorCarrera gestor de carreras
-     * @param gestorMateria gestor de materias
-     * @param gestorDocente gestor de docentes
-     */
     public ControladorCatalogo(IGestorCarrera gestorCarrera, IGestorMateria gestorMateria, IGestorDocente gestorDocente) {
         this.gestorCarrera = gestorCarrera;
         this.gestorMateria = gestorMateria;
