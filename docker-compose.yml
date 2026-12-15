@@ -1,0 +1,34 @@
+# Despliegue de producción de UTN Opina, según el diagrama de despliegue:
+# proxy (Nginx 1.27, puertos 80 y 443) → frontend (Node.js 20, :3000) y api (Java 21, :8080).
+# PostgreSQL 16 y el servidor SMTP institucional son servidores externos: se configuran en deploy/produccion.env.
+#
+# Uso:
+#   cp deploy/produccion.env.example deploy/produccion.env   # completar los valores
+#   bash deploy/generar-certificado.sh                       # solo para probar; en producción, el certificado real
+#   docker compose up -d --build
+name: utn-opina
+
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    depends_on: [frontend, api]
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+    environment:
+      PUERTO_HTTPS: ${PUERTO_HTTPS:-443}
+    volumes:
+      - ./deploy/nginx:/etc/nginx/templates:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    expose: ["3000"]
+    restart: unless-stopped
+
+  api:
+    build: ./api
+    expose: ["8080"]
+    env_file: deploy/produccion.env
+    restart: unless-stopped
