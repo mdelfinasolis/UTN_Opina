@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Aranias, Cargando, LeyendaValoraciones, Vacio } from "@/components/ui";
 import { ErrorApi, mensajeDe, pedir } from "@/lib/api";
@@ -72,12 +72,24 @@ export default function Valoracion() {
   const idCarrera = parametros.get("carrera") ?? "";
   const idMateria = parametros.get("materia") ?? "";
   const dni = parametros.get("docente") ?? "";
+  // Next.js conserva el estado de esta ruta entre visitas (cacheComponents) y pasar a otro docente solo cambia la
+  // consulta de la dirección: la clave arma el detalle de cero para cada docente, así no queda la valoración del anterior.
+  return <DetalleValoracion key={`${idCarrera}-${idMateria}-${dni}`} idCarrera={idCarrera} idMateria={idMateria} dni={dni} />;
+}
+
+function DetalleValoracion({ idCarrera, idMateria, dni }: { idCarrera: string; idMateria: string; dni: string }) {
+  const router = useRouter();
   const [valoracion, setValoracion] = useState<ValoracionDTO | null>(null);
   const [contexto, setContexto] = useState<Contexto | null>(null);
   const [insuficiente, setInsuficiente] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Sin carrera, materia y docente en la dirección (enlace roto o escrito a mano) no hay qué consultar: vuelve a la búsqueda.
+    if (!idCarrera || !idMateria || !dni) {
+      router.replace("/opiniones");
+      return;
+    }
     let vigente = true;
     const base = `/consultas/carreras/${idCarrera}/materias/${idMateria}`;
     pedir<ValoracionDTO>(`${base}/docentes/${dni}/valoracion`)
@@ -114,7 +126,7 @@ export default function Valoracion() {
     return () => {
       vigente = false;
     };
-  }, [idCarrera, idMateria, dni]);
+  }, [idCarrera, idMateria, dni, router]);
 
   const volver = `/opiniones?carrera=${idCarrera}&materia=${idMateria}`;
   const caracteristicas = valoracion?.caracteristicas ?? [];
