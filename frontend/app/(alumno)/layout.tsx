@@ -56,8 +56,8 @@ export default function LayoutAlumno({ children }: { children: ReactNode }) {
       <header className="app-encabezado">
         <div className="app-encabezado-interior">
           <Link href="/opiniones" style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none" }}>
-            <LogoUtn tamanio={40} variante="claro" />
-            <span style={{ font: "700 20px var(--font-titulo)", color: "var(--marino)" }}>UTN Opina</span>
+            <LogoUtn tamanio={40} variante="oscuro" />
+            <span style={{ font: "700 20px var(--font-titulo)", color: "#fff" }}>UTN Opina</span>
           </Link>
           <nav aria-label="Menú principal" className="nav-alumno">
             {opciones.map((o) => (
@@ -68,7 +68,7 @@ export default function LayoutAlumno({ children }: { children: ReactNode }) {
           </nav>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span title={sesion.nombreUsuario}>
-              <Avatar texto={iniciales(sesion.nombreUsuario)} tamanio={38} oscuro />
+              <Avatar texto={iniciales(sesion.nombreUsuario)} tamanio={38} />
               <span className="solo-lectores">{sesion.nombreUsuario}</span>
             </span>
             <button type="button" className="btn ghost" style={{ minHeight: 40, fontSize: 14 }} onClick={cerrarSesion} disabled={cerrando}>

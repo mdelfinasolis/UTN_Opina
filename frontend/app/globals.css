@@ -19,8 +19,8 @@
   --arania-off: #c5ced8;
   --error: #b42318;
   --peligro: #9b2c1f;
-  --font-texto: var(--font-inter), Inter, system-ui, sans-serif;
-  --font-titulo: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-texto: var(--font-texto-base), "Public Sans", system-ui, sans-serif;
+  --font-titulo: var(--font-titulo-base), Archivo, system-ui, sans-serif;
 }
 
 * {
@@ -577,8 +577,8 @@ fieldset.grupo legend {
 
 /* ---------- Diseño del alumno */
 .app-encabezado {
-  background: #fff;
-  border-bottom: 1px solid var(--borde);
+  background: var(--marino);
+  border-bottom: 1px solid var(--marino-2);
 }
 
 .app-encabezado-interior {
@@ -606,17 +606,17 @@ fieldset.grupo legend {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  color: var(--texto-2);
+  color: #c9d6ea;
 }
 
 .nav-alumno a:hover {
-  background: #edf1f7;
-  color: var(--marino);
+  background: #163563;
+  color: #fff;
 }
 
 .nav-alumno a[aria-current="page"] {
-  background: var(--azul-claro);
-  color: var(--marino);
+  background: var(--azul);
+  color: #fff;
 }
 
 .app-principal {

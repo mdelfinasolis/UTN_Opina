@@ -1,21 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Archivo, Public_Sans } from "next/font/google";
 import { Suspense } from "react";
 import ProveedorSesion from "@/components/ProveedorSesion";
 import { Cargando } from "@/components/ui";
 import "./globals.css";
 
-/** Texto general (prototipo: Inter). */
-const inter = Inter({
-  variable: "--font-inter",
+/** Texto general: Public Sans (la tipografía del sistema de diseño del gobierno de EE.UU., sobria y neutra). */
+const publicSans = Public_Sans({
+  variable: "--font-texto-base",
   subsets: ["latin"],
 });
 
-/** Títulos (prototipo: Space Grotesk). */
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+/** Títulos: Archivo, en su corte más ancho y firme (no Space Grotesk, demasiado "landing" de IA). */
+const archivo = Archivo({
+  variable: "--font-titulo-base",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="es" className={`${publicSans.variable} ${archivo.variable}`}>
       <body>
         <Suspense fallback={<Cargando />}>
           <ProveedorSesion>{children}</ProveedorSesion>
