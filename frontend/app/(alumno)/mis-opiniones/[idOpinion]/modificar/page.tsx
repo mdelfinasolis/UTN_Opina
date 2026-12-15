@@ -13,9 +13,16 @@ import type { OpinionPropiaDTO, RespuestaDTO } from "@/lib/tipos";
 
 /** CU12 Modificar opinión propia: el cuestionario precargado con las respuestas registradas. */
 export default function ModificarOpinion() {
-  const router = useRouter();
+  const { bfcacheId } = useRouter();
   const { idOpinion } = useParams<{ idOpinion: string }>();
   const idCarrera = useSearchParams().get("carrera") ?? "";
+  // Next.js conserva el estado de las rutas visitadas (cacheComponents). Con esta clave cada entrada desde Mis opiniones
+  // (push) arranca de las respuestas guardadas, no de cambios cancelados; atrás/adelante del navegador sí los restaura.
+  return <FormularioModificacion key={`${bfcacheId}-${idOpinion}-${idCarrera}`} idOpinion={idOpinion} idCarrera={idCarrera} />;
+}
+
+function FormularioModificacion({ idOpinion, idCarrera }: { idOpinion: string; idCarrera: string }) {
+  const router = useRouter();
   const [opinion, setOpinion] = useState<OpinionPropiaDTO | null>(null);
   const [error, setError] = useState("");
 
