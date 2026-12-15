@@ -8,6 +8,6 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-El logo institucional es el símbolo de la UTN dibujado en SVG (`components/SimboloUtn.tsx`); el mismo símbolo es la "araña" de las puntuaciones y el ícono de la pestaña (`app/icon.svg`).
+El logo institucional es el símbolo de la UTN dibujado en SVG (`components/SimboloUtn.tsx`); el mismo símbolo marca las puntuaciones y el ícono de la pestaña (`app/icon.svg`).
 
 Ver el `README.md` de la raíz para levantar todo el sistema.

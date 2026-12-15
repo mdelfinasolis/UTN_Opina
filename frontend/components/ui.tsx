@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { arania, unDecimal } from "@/lib/formato";
+import { puntos, unDecimal } from "@/lib/formato";
 import { MENSAJES } from "@/lib/mensajes";
 import SimboloUtn from "./SimboloUtn";
 
@@ -20,7 +20,7 @@ function IconoArania({ tamanio, color }: { tamanio: number; color: string }) {
 export function Aranias({ valor, tamanio = 20 }: { valor: number; tamanio?: number }) {
   const lleno = Math.round(valor);
   return (
-    <span role="img" aria-label={`${unDecimal(valor)} de 5 arañas`} style={{ display: "flex", gap: 2 }}>
+    <span role="img" aria-label={`${unDecimal(valor)} de 5`} style={{ display: "flex", gap: 2 }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <IconoArania key={n} tamanio={tamanio} color={n <= lleno ? "var(--arania-on)" : "var(--arania-off)"} />
       ))}
@@ -47,7 +47,7 @@ export function SelectorAranias({
             type="button"
             role="radio"
             aria-checked={valor === n}
-            aria-label={arania(n)}
+            aria-label={puntos(n)}
             className="sp"
             onClick={() => onCambio(n)}
           >
@@ -56,7 +56,7 @@ export function SelectorAranias({
         ))}
       </div>
       <span style={{ font: "500 14px var(--font-texto)", color: "var(--texto-suave)" }}>
-        {valor ? `${valor} de 5` : "Elegí de 1 a 5 arañas"}
+        {valor ? `${valor} de 5` : "Elegí un puntaje de 1 a 5"}
       </span>
     </div>
   );

@@ -40,7 +40,7 @@ public class RespuestaPuntuada extends Respuesta {
 
     private static int validar(int aranias) {
         if (aranias < MINIMO || aranias > MAXIMO) {
-            throw new IllegalArgumentException("La puntuación debe estar entre 1 y 5 arañas.");
+            throw new IllegalArgumentException("La puntuación debe estar entre 1 y 5.");
         }
         return aranias;
     }
@@ -53,7 +53,7 @@ public class RespuestaPuntuada extends Respuesta {
     @Override
     void copiarValorDe(Respuesta otra) {
         if (!(otra instanceof RespuestaPuntuada p)) {
-            throw new IllegalArgumentException("La respuesta debe ser una puntuación de 1 a 5 arañas.");
+            throw new IllegalArgumentException("La respuesta debe ser una puntuación de 1 a 5.");
         }
         this.aranias = validar(p.getAranias());
     }
