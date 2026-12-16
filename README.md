@@ -321,6 +321,8 @@ cp deploy/produccion.env.example deploy/produccion.env   # base de datos, SMTP, 
 docker compose up -d --build                             # https://<servidor>/
 ```
 
+Para actualizar una versión ya desplegada se usa el mismo comando. Si solo se reconstruyen el frontend o la API (`docker compose up -d --build frontend api`), después hay que reiniciar el proxy con `docker compose restart proxy`. Nginx resuelve la dirección interna de los contenedores al arrancar, y los recreados cambian de dirección: sin el reinicio, el sitio responde 502.
+
 La base se crea en el servidor de base de datos con `db/schema.sql`. `db/seed.sql` solo se carga para una demostración.
 
 Imágenes:
