@@ -86,9 +86,15 @@ psql -h localhost -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 -f db/seed.sql
 
 ### Datos de demostración (opcional)
 
-`db/demo/demo.sql` agrega datos inventados para mostrar la aplicación con más contenido. Suma 18 docentes, 70 alumnos (legajos 26001 a 26070, contraseña `Opina2026`), planes de estudio para Civil e Industrial, asignaciones en casi todas las materias de Sistemas y 231 opiniones con puntajes variados. Se ejecuta después del seed:
+Dos scripts opcionales completan la base para una demostración:
+
+- `db/demo/planes_de_estudio.sql` carga los planes de estudio oficiales 2023 de la FRSF de las cinco ingenierías (Sistemas, Industrial, Civil, Eléctrica y Mecánica), con cada materia en su año. Agrega Ingeniería Mecánica, crea las materias que faltan y corrige el año de las asociaciones del seed que no coinciden con el plan. Los PDF de origen están en `plan de estudio/`. Las electivas no se cargan, porque cada plan solo indica sus horas. El sistema admite años del 1 al 5, así que el Proyecto Final de Civil, que el plan ubica en 6.º año, queda en 5.º.
+- `db/demo/demo.sql` agrega datos inventados sobre esos planes: 18 docentes, 70 alumnos de las cinco carreras (legajos 26001 a 26070, contraseña `Opina2026`), asignaciones en casi todas las materias de Sistemas y en algunas de las otras carreras, y unas 260 opiniones con puntajes variados.
+
+Se ejecutan después del seed, en este orden (`demo.sql` avisa si falta el primero):
 
 ```bash
+docker exec -i utn-opina-db psql -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 < db/demo/planes_de_estudio.sql
 docker exec -i utn-opina-db psql -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 < db/demo/demo.sql
 ```
 
@@ -314,6 +320,8 @@ cp deploy/produccion.env.example deploy/produccion.env   # base de datos, SMTP, 
 # (para probar en una máquina local: bash deploy/generar-certificado.sh)
 docker compose up -d --build                             # https://<servidor>/
 ```
+
+Para actualizar una versión ya desplegada se usa el mismo comando. Si solo se reconstruyen el frontend o la API (`docker compose up -d --build frontend api`), después hay que reiniciar el proxy con `docker compose restart proxy`. Nginx resuelve la dirección interna de los contenedores al arrancar, y los recreados cambian de dirección: sin el reinicio, el sitio responde 502.
 
 La base se crea en el servidor de base de datos con `db/schema.sql`. `db/seed.sql` solo se carga para una demostración.
 
