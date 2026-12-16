@@ -3,12 +3,24 @@
 -- completar Civil y Eléctrica rompería el caso de Civil/Eléctrica sin materias que usa CU07 (alt. 4)
 -- en las pruebas de punta a punta contra el seed. Se aplica a mano:
 --   docker exec -i utn-opina-db psql -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 < db/demo/planes_de_estudio.sql
+--
+-- Se ejecuta después de seed.sql y antes de demo.sql (que asigna docentes sobre estos planes). Es
+-- idempotente: crea solo las carreras y materias que faltan, y si una materia ya está asociada a la
+-- carrera le corrige el año al del plan oficial.
+-- Verificado contra los PDF de "plan de estudio/" (Sistemas_23, Industrial_23, Civil_23, Eléctrica_23,
+-- Mecánica_23). Las electivas no se cargan (cada plan solo indica las horas). Límite del sistema: el año
+-- del plan va de 1 a 5 (DER, CarreraMateria.ANIO_MAXIMO), así que el Proyecto Final de Civil, que el
+-- plan ubica en 6.º año, queda en 5.º.
 SET client_min_messages = warning;
 BEGIN;
 
-INSERT INTO carrera (nombre, estado) VALUES ('Ingeniería Mecánica', 'ACTIVO');
+INSERT INTO carrera (nombre, estado)
+SELECT 'Ingeniería Mecánica', 'ACTIVO'
+WHERE NOT EXISTS (SELECT 1 FROM carrera WHERE nombre = 'Ingeniería Mecánica' AND estado = 'ACTIVO');
 
-INSERT INTO materia (nombre, descripcion, estado) VALUES
+INSERT INTO materia (nombre, descripcion, estado)
+SELECT v.nombre, v.descripcion, v.estado
+FROM (VALUES
     ('Accionamientos y Controles Eléctricos', NULL, 'ACTIVO'),
     ('Administración General (Integradora)', NULL, 'ACTIVO'),
     ('Análisis Estructural I', NULL, 'ACTIVO'),
@@ -122,11 +134,58 @@ INSERT INTO materia (nombre, descripcion, estado) VALUES
     ('Termodinámica', NULL, 'ACTIVO'),
     ('Termodinámica y Máquinas Térmicas', NULL, 'ACTIVO'),
     ('Vías de Comunicación I', NULL, 'ACTIVO'),
-    ('Vías de Comunicación II', NULL, 'ACTIVO');
+    ('Vías de Comunicación II', NULL, 'ACTIVO')
+     ) AS v(nombre, descripcion, estado)
+WHERE NOT EXISTS (SELECT 1 FROM materia m WHERE m.nombre = v.nombre AND m.estado = 'ACTIVO');
 
 INSERT INTO carrera_materia (id_carrera, id_materia, anio_plan)
 SELECT c.id, m.id, v.anio
 FROM (VALUES
+    -- Sistemas de Información: el plan completo. Las materias que ya estaban en seed.sql conservan su
+    -- nombre (p. ej. "Algoritmos y Estructuras de Datos", "Seguridad en los Sistemas"); Probabilidad y
+    -- Estadística pasa a 3.º y Sistemas Operativos a 2.º, como en el plan oficial.
+    ('Ingeniería en Sistemas de Información', 'Análisis Matemático I', 1),
+    ('Ingeniería en Sistemas de Información', 'Álgebra y Geometría Analítica', 1),
+    ('Ingeniería en Sistemas de Información', 'Física I', 1),
+    ('Ingeniería en Sistemas de Información', 'Inglés I', 1),
+    ('Ingeniería en Sistemas de Información', 'Lógica y Estructuras Discretas', 1),
+    ('Ingeniería en Sistemas de Información', 'Algoritmos y Estructuras de Datos', 1),
+    ('Ingeniería en Sistemas de Información', 'Arquitectura de Computadoras', 1),
+    ('Ingeniería en Sistemas de Información', 'Sistemas y Procesos de Negocio', 1),
+    ('Ingeniería en Sistemas de Información', 'Análisis Matemático II', 2),
+    ('Ingeniería en Sistemas de Información', 'Física II', 2),
+    ('Ingeniería en Sistemas de Información', 'Ingeniería y Sociedad', 2),
+    ('Ingeniería en Sistemas de Información', 'Inglés II', 2),
+    ('Ingeniería en Sistemas de Información', 'Sintaxis y Semántica de los Lenguajes', 2),
+    ('Ingeniería en Sistemas de Información', 'Paradigmas de Programación', 2),
+    ('Ingeniería en Sistemas de Información', 'Sistemas Operativos', 2),
+    ('Ingeniería en Sistemas de Información', 'Análisis de Sistemas de Información', 2),
+    ('Ingeniería en Sistemas de Información', 'Probabilidad y Estadística', 3),
+    ('Ingeniería en Sistemas de Información', 'Economía', 3),
+    ('Ingeniería en Sistemas de Información', 'Bases de Datos', 3),
+    ('Ingeniería en Sistemas de Información', 'Desarrollo de Software', 3),
+    ('Ingeniería en Sistemas de Información', 'Comunicación de Datos', 3),
+    ('Ingeniería en Sistemas de Información', 'Análisis Numérico', 3),
+    ('Ingeniería en Sistemas de Información', 'Diseño de Sistemas de Información', 3),
+    ('Ingeniería en Sistemas de Información', 'Legislación', 4),
+    ('Ingeniería en Sistemas de Información', 'Ingeniería y Calidad de Software', 4),
+    ('Ingeniería en Sistemas de Información', 'Redes de Datos', 4),
+    ('Ingeniería en Sistemas de Información', 'Investigación Operativa', 4),
+    ('Ingeniería en Sistemas de Información', 'Simulación', 4),
+    ('Ingeniería en Sistemas de Información', 'Tecnologías para la Automatización', 4),
+    ('Ingeniería en Sistemas de Información', 'Administración de Sistemas de Información', 4),
+    ('Ingeniería en Sistemas de Información', 'Inteligencia Artificial', 5),
+    ('Ingeniería en Sistemas de Información', 'Ciencia de Datos', 5),
+    ('Ingeniería en Sistemas de Información', 'Gestión Gerencial', 5),
+    ('Ingeniería en Sistemas de Información', 'Seguridad en los Sistemas', 5),
+    ('Ingeniería en Sistemas de Información', 'Proyecto Final', 5),
+    -- (Sistemas de Gestión, 5.º, ya está en seed.sql con la materia inactiva.)
+    -- Industrial: las cinco materias que ya estaban en seed.sql; Investigación Operativa pasa a 4.º.
+    ('Ingeniería Industrial', 'Análisis Matemático I', 1),
+    ('Ingeniería Industrial', 'Química General', 1),
+    ('Ingeniería Industrial', 'Probabilidad y Estadística', 2),
+    ('Ingeniería Industrial', 'Física II', 2),
+    ('Ingeniería Industrial', 'Investigación Operativa', 4),
     ('Ingeniería Industrial', 'Sistemas de Representación', 1),
     ('Ingeniería Industrial', 'Informática I', 1),
     ('Ingeniería Industrial', 'Pensamiento Sistémico (Integradora)', 1),
@@ -204,16 +263,6 @@ FROM (VALUES
     ('Ingeniería Mecánica', 'Legislación', 5),
     ('Ingeniería Mecánica', 'Mantenimiento', 5),
     ('Ingeniería Mecánica', 'Proyecto Final', 5),
-    ('Ingeniería en Sistemas de Información', 'Física I', 1),
-    ('Ingeniería en Sistemas de Información', 'Inglés I', 1),
-    ('Ingeniería en Sistemas de Información', 'Lógica y Estructuras Discretas', 1),
-    ('Ingeniería en Sistemas de Información', 'Análisis Matemático II', 2),
-    ('Ingeniería en Sistemas de Información', 'Inglés II', 2),
-    ('Ingeniería en Sistemas de Información', 'Economía', 3),
-    ('Ingeniería en Sistemas de Información', 'Análisis Numérico', 3),
-    ('Ingeniería en Sistemas de Información', 'Legislación', 4),
-    ('Ingeniería en Sistemas de Información', 'Tecnologías para la Automatización', 4),
-    ('Ingeniería en Sistemas de Información', 'Gestión Gerencial', 5),
     ('Ingeniería Civil', 'Análisis Matemático I', 1),
     ('Ingeniería Civil', 'Álgebra y Geometría Analítica', 1),
     ('Ingeniería Civil', 'Ingeniería y Sociedad', 1),
@@ -298,6 +347,7 @@ FROM (VALUES
     ('Ingeniería Eléctrica', 'Proyecto Final', 5)
      ) AS v(carrera, materia, anio)
 JOIN carrera c ON c.nombre = v.carrera AND c.estado = 'ACTIVO'
-JOIN materia m ON m.nombre = v.materia AND m.estado = 'ACTIVO';
+JOIN materia m ON m.nombre = v.materia AND m.estado = 'ACTIVO'
+ON CONFLICT (id_carrera, id_materia) DO UPDATE SET anio_plan = EXCLUDED.anio_plan;
 
 COMMIT;
