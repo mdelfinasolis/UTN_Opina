@@ -1,35 +1,36 @@
 -- =====================================================================================
 -- UTN Opina · datos de demostración (demo.sql)
--- Opcional. Se ejecuta DESPUÉS de schema.sql y seed.sql para que la aplicación tenga
--- más contenido: docentes, alumnos, materias, asignaciones y opiniones inventadas.
--- No modifica los casos de seed.sql (las pruebas de punta a punta siguen usando solo el seed):
--- las opiniones nuevas son de alumnos nuevos y sobre asignaciones nuevas.
+-- Opcional. Agrega docentes, alumnos, asignaciones y opiniones inventadas para que la aplicación
+-- tenga más contenido. Orden de carga: schema.sql → seed.sql → demo/planes_de_estudio.sql → demo.sql
 --
+--   docker exec -i utn-opina-db psql -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 < db/demo/planes_de_estudio.sql
 --   docker exec -i utn-opina-db psql -U utn_opina -d utn_opina -v ON_ERROR_STOP=1 < db/demo/demo.sql
+--
 -- Está en una subcarpeta para que el arranque automático de PostgreSQL (docker-entrypoint-initdb.d,
 -- que ejecuta los .sql de db/) no lo cargue: las pruebas de punta a punta esperan solo el seed.
+-- No modifica los casos de seed.sql: las opiniones nuevas son de alumnos nuevos y sobre asignaciones nuevas.
 --
 -- Contenido:
 --   18 docentes nuevos, cada uno con una "calidad" base de la que salen sus puntajes.
---   70 alumnos nuevos (legajos 26001 a 26070, contraseña Opina2026); 5 con la cuenta pendiente.
---   Plan de estudios para Ingeniería Civil y más materias en Industrial. Ingeniería Eléctrica
---   sigue sin materias e ISI · Física II sigue sin docentes (CU07, flujos alternativos).
---   Casi todas las materias de ISI con 1 a 3 docentes; opiniones de 0 a 12 por docente,
---   así hay docentes con valoración y docentes que todavía no llegan al mínimo de 3.
+--   70 alumnos nuevos (legajos 26001 a 26070, contraseña Opina2026) repartidos en las 5 carreras;
+--   5 con la cuenta pendiente.
+--   Asignaciones sobre los planes oficiales: casi todas las materias de ISI con 1 a 3 docentes y
+--   algunas de Industrial, Civil, Eléctrica y Mecánica; opiniones de 0 a 12 por docente, así hay
+--   docentes con valoración y docentes que todavía no llegan al mínimo de 3.
 --   Camila suma Desarrollo de Software y Sistemas Operativos a sus materias en curso.
 -- Los datos son deterministas: cada carga produce exactamente lo mismo.
 -- =====================================================================================
 SET client_min_messages = warning;
 BEGIN;
 
--- ---------- Materias nuevas
-INSERT INTO materia (nombre, descripcion, estado) VALUES
-    ('Termodinámica', 'Principios de la termodinámica, ciclos y máquinas térmicas.', 'ACTIVO'),
-    ('Organización Industrial', 'Estructura de las organizaciones, procesos productivos y gestión de operaciones.', 'ACTIVO'),
-    ('Estabilidad', 'Equilibrio de cuerpos rígidos, esfuerzos internos y resistencia de materiales.', 'ACTIVO'),
-    ('Tecnología del Hormigón', 'Materiales, dosificación, ensayos y control de calidad del hormigón.', 'ACTIVO'),
-    ('Hidráulica General', 'Hidrostática, hidrodinámica y escurrimiento en conductos y canales.', 'ACTIVO');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM carrera WHERE nombre = 'Ingeniería Mecánica' AND estado = 'ACTIVO') THEN
+        RAISE EXCEPTION 'Cargá primero db/demo/planes_de_estudio.sql: demo.sql asigna docentes sobre los planes oficiales.';
+    END IF;
+END $$;
 
+-- ---------- Descripciones de algunas materias (las que no tienen)
 UPDATE materia SET descripcion = v.descripcion
 FROM (VALUES
         ('Análisis Matemático I', 'Funciones, límites, derivadas, integrales y sus aplicaciones.'),
@@ -41,27 +42,17 @@ FROM (VALUES
         ('Redes de Datos', 'Modelo TCP/IP, direccionamiento, enrutamiento y servicios de red.'),
         ('Inteligencia Artificial', 'Búsqueda, representación del conocimiento y aprendizaje automático.'),
         ('Ciencia de Datos', 'Preparación, análisis y visualización de datos; modelos predictivos.'),
-        ('Seguridad en los Sistemas', 'Criptografía, control de acceso, vulnerabilidades y gestión de la seguridad.')
+        ('Seguridad en los Sistemas', 'Criptografía, control de acceso, vulnerabilidades y gestión de la seguridad.'),
+        ('Termodinámica', 'Principios de la termodinámica, ciclos y sus aplicaciones.'),
+        ('Termodinámica y Máquinas Térmicas', 'Principios de la termodinámica, ciclos y máquinas térmicas.'),
+        ('Estabilidad', 'Equilibrio de cuerpos rígidos, esfuerzos internos y resistencia de materiales.'),
+        ('Tecnología del Hormigón', 'Materiales, dosificación, ensayos y control de calidad del hormigón.'),
+        ('Hidráulica General y Aplicada', 'Hidrostática, hidrodinámica y escurrimiento en conductos y canales.'),
+        ('Estudio del Trabajo (Integradora)', 'Métodos de trabajo, medición de tiempos y organización de puestos.'),
+        ('Electrotecnia I', 'Circuitos de corriente continua y alterna, potencia y medición.'),
+        ('Mecánica Racional', 'Cinemática y dinámica del punto y del cuerpo rígido.')
      ) AS v(nombre, descripcion)
 WHERE materia.nombre = v.nombre AND materia.descripcion IS NULL;
-
--- ---------- Planes de estudio nuevos (Civil; más materias en Industrial)
-INSERT INTO carrera_materia (id_carrera, id_materia, anio_plan)
-SELECT c.id, m.id, v.anio
-FROM (VALUES
-        ('Ingeniería Industrial', 'Álgebra y Geometría Analítica', 1),
-        ('Ingeniería Industrial', 'Termodinámica', 2),
-        ('Ingeniería Industrial', 'Organización Industrial', 3),
-        ('Ingeniería Civil', 'Análisis Matemático I', 1),
-        ('Ingeniería Civil', 'Álgebra y Geometría Analítica', 1),
-        ('Ingeniería Civil', 'Química General', 1),
-        ('Ingeniería Civil', 'Física II', 2),
-        ('Ingeniería Civil', 'Estabilidad', 2),
-        ('Ingeniería Civil', 'Tecnología del Hormigón', 3),
-        ('Ingeniería Civil', 'Hidráulica General', 3)
-     ) AS v(carrera, materia, anio)
-JOIN carrera c ON c.nombre = v.carrera AND c.estado = 'ACTIVO'
-JOIN materia m ON m.nombre = v.materia AND m.estado = 'ACTIVO';
 
 -- ---------- Docentes: los nuevos y, para generar puntajes, la calidad base de cada uno (1 a 5)
 CREATE TEMP TABLE demo_docente (dni CHAR(8), nombre TEXT, apellido TEXT, calidad NUMERIC, nuevo BOOLEAN) ON COMMIT DROP;
@@ -109,19 +100,22 @@ JOIN LATERAL (SELECT (ARRAY['García','Martínez','Pérez','González','Romero',
         'Ramírez','Salinas','Toledo','Urquiza','Vera','Zalazar','Benítez','Campos','Duarte','Escobar',
         'Figueroa','Herrera','Lucero','Miranda','Paz','Rivero','Silva','Villalobos'])[1 + (i * 11) % 37] AS apellido) a ON TRUE;
 
--- Carreras: 6 de cada 10 en Sistemas, 3 en Industrial, 1 en Civil; algunos de Sistemas también en Industrial.
+-- Carreras: de cada 10, 5 en Sistemas, 2 en Industrial y 1 en Civil, Eléctrica y Mecánica; algunos de Sistemas
+-- también en Industrial.
 INSERT INTO alumno_carrera (legajo_alumno, id_carrera)
 SELECT 26000 + i, c.id
 FROM generate_series(1, 70) AS i
 JOIN carrera c ON c.estado = 'ACTIVO' AND c.nombre = CASE
-        WHEN i % 10 < 6 THEN 'Ingeniería en Sistemas de Información'
-        WHEN i % 10 < 9 THEN 'Ingeniería Industrial'
-        ELSE 'Ingeniería Civil' END
+        WHEN i % 10 < 5 THEN 'Ingeniería en Sistemas de Información'
+        WHEN i % 10 < 7 THEN 'Ingeniería Industrial'
+        WHEN i % 10 = 7 THEN 'Ingeniería Civil'
+        WHEN i % 10 = 8 THEN 'Ingeniería Eléctrica'
+        ELSE 'Ingeniería Mecánica' END
 UNION
 SELECT 26000 + i, c.id
 FROM generate_series(1, 70) AS i
 JOIN carrera c ON c.nombre = 'Ingeniería Industrial' AND c.estado = 'ACTIVO'
-WHERE i % 10 < 6 AND i % 9 = 0;
+WHERE i % 10 < 5 AND i % 9 = 0;
 
 -- ---------- Asignaciones nuevas y cuántas opiniones tiene cada una
 CREATE TEMP TABLE demo_asignacion (dni CHAR(8), carrera TEXT, materia TEXT, alta DATE, opiniones INTEGER) ON COMMIT DROP;
@@ -141,7 +135,7 @@ INSERT INTO demo_asignacion VALUES
     ('33147852', 'Ingeniería en Sistemas de Información', 'Paradigmas de Programación',          '2019-03-01',  8),
     ('28457136', 'Ingeniería en Sistemas de Información', 'Paradigmas de Programación',          '2023-03-01',  5),
     ('27159348', 'Ingeniería en Sistemas de Información', 'Sintaxis y Semántica de los Lenguajes','2020-03-01', 7),
-    -- Sistemas, 3.º año
+    -- Sistemas, 3.º año (Sistemas Operativos es de 2.º)
     ('32654781', 'Ingeniería en Sistemas de Información', 'Desarrollo de Software',              '2021-03-01', 10),
     ('31589647', 'Ingeniería en Sistemas de Información', 'Desarrollo de Software',              '2022-03-01',  6),
     ('26874135', 'Ingeniería en Sistemas de Información', 'Sistemas Operativos',                 '2019-03-01',  7),
@@ -169,17 +163,27 @@ INSERT INTO demo_asignacion VALUES
     ('31589647', 'Ingeniería Industrial', 'Química General',               '2021-03-01', 5),
     ('32478156', 'Ingeniería Industrial', 'Álgebra y Geometría Analítica', '2022-03-01', 4),
     ('25963147', 'Ingeniería Industrial', 'Física II',                     '2021-03-01', 4),
-    ('26874135', 'Ingeniería Industrial', 'Termodinámica',                 '2022-03-01', 3),
+    ('26874135', 'Ingeniería Industrial', 'Termodinámica y Máquinas Térmicas', '2022-03-01', 3),
     ('26541298', 'Ingeniería Industrial', 'Investigación Operativa',       '2020-03-01', 4),
     ('27159348', 'Ingeniería Industrial', 'Investigación Operativa',       '2025-03-01', 2),
-    ('30789654', 'Ingeniería Industrial', 'Organización Industrial',       '2021-03-01', 5),
-    -- Civil (Hidráulica General queda sin docentes)
+    ('30789654', 'Ingeniería Industrial', 'Estudio del Trabajo (Integradora)', '2021-03-01', 5),
+    -- Civil
     ('30112458', 'Ingeniería Civil', 'Análisis Matemático I',         '2022-03-01', 4),
     ('33147852', 'Ingeniería Civil', 'Álgebra y Geometría Analítica', '2022-03-01', 3),
     ('31589647', 'Ingeniería Civil', 'Química General',               '2023-03-01', 2),
     ('25963147', 'Ingeniería Civil', 'Física II',                     '2023-03-01', 3),
     ('28457136', 'Ingeniería Civil', 'Estabilidad',                   '2021-03-01', 3),
-    ('31024587', 'Ingeniería Civil', 'Tecnología del Hormigón',       '2022-03-01', 3);
+    ('31024587', 'Ingeniería Civil', 'Tecnología del Hormigón',       '2022-03-01', 3),
+    -- Eléctrica
+    ('30112458', 'Ingeniería Eléctrica', 'Análisis Matemático I',               '2021-03-01', 3),
+    ('25963147', 'Ingeniería Eléctrica', 'Física II',                           '2022-03-01', 4),
+    ('31024587', 'Ingeniería Eléctrica', 'Electrotecnia I',                     '2020-03-01', 5),
+    ('26874135', 'Ingeniería Eléctrica', 'Máquinas Eléctricas I (Integradora)', '2023-03-01', 2),
+    -- Mecánica
+    ('30112458', 'Ingeniería Mecánica', 'Análisis Matemático I',   '2021-03-01', 4),
+    ('28457136', 'Ingeniería Mecánica', 'Estabilidad I',           '2022-03-01', 3),
+    ('27159348', 'Ingeniería Mecánica', 'Mecánica Racional',       '2020-03-01', 5),
+    ('30789654', 'Ingeniería Mecánica', 'Organización Industrial', '2023-03-01', 3);
 
 CREATE TEMP TABLE demo_asig_cm ON COMMIT DROP AS
 SELECT d.dni, cm.id AS id_cm, c.id AS id_carrera, d.opiniones
