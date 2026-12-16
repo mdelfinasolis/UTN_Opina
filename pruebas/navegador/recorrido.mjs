@@ -12,12 +12,14 @@ import { elegir, evaluar, texto, esperarTexto, ir, escribir, clic, captura, veri
 
 async function esperarRuta(ruta, ms = 10000) { const fin = Date.now() + ms; while (Date.now() < fin) { if ((await evaluar("location.pathname")) === ruta) { await espera(800); return true; } await espera(150); } return false; }
 const firma = () => evaluar(`[...document.querySelectorAll("[role=radiogroup]")].filter(g => g.checkVisibility()).map(g => [...g.querySelectorAll("[role=radio]")].findIndex(r => r.getAttribute("aria-checked") === "true")).join(",")`);
+// Espera a que el cuestionario (7 radiogroups) termine de hidratarse, en vez de una espera fija.
+async function esperarFirma(ms = 6000) { const fin = Date.now() + ms; let f = ""; while (Date.now() < fin) { f = await firma(); if (f.split(",").length === 7) return f; await espera(150); } return f; }
 const pick = (sel, i = 0) => evaluar(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].filter(b => !b.disabled && b.checkVisibility()); if (!b[${i}]) return null; const t = b[${i}].innerText; b[${i}].click(); return t; })()`);
 
 try {
   // ---------- Alumno: validación y credenciales incorrectas
   await ir("/");
-  verificar("inicio muestra el formulario de ingreso", !!(await esperarTexto(/Hola de nuevo/)));
+  verificar("inicio muestra el formulario de ingreso", !!(await esperarTexto(/Ingresá con tu legajo y tu contraseña/)));
   await clic("Ingresar");
   let t = await esperarTexto(/obligatori|Ingres(á|a) tu/i, 3000);
   verificar("ingresar vacío muestra errores de campo sin llamar a la API", !!t, (await texto()).slice(0, 300));
@@ -30,7 +32,7 @@ try {
 
   // ---------- Alumno: ingreso real
   await ir("/");
-  await esperarTexto(/Hola de nuevo/);
+  await esperarTexto(/Ingresá con tu legajo y tu contraseña/);
   await escribir("Legajo", "24817"); await escribir("Contraseña", "Camila2026");
   await clic("Ingresar");
   verificar("ingreso de Camila redirige al área del alumno", await esperarRuta("/opiniones"), await evaluar("location.pathname"));
@@ -125,15 +127,14 @@ try {
     await evaluar(`[...document.querySelectorAll("button:not([aria-expanded])")].find(b => b.checkVisibility() && b.querySelectorAll(":scope > span").length === 2)?.click()`);
     await esperarTexto(/Modificar/);
     await clic("Modificar");
-    await espera(1500);
-    const f0 = await firma();
+    const f0 = await esperarFirma();
     await evaluar(`(() => { const g = [...document.querySelectorAll("[role=radiogroup]")].find(g => g.checkVisibility()); [...g.querySelectorAll("[role=radio]")].find(r => r.getAttribute("aria-checked") !== "true").click(); })()`);
     await espera(300);
     const f1 = await firma();
     verificar(`CU12 el cuestionario viene precargado (${f0}) y la respuesta cambia (${f1})`, f0.split(",").length === 7 && !f0.includes("-1") && f0 !== f1, `${f0} / ${f1}`);
     await clic("Cancelar"); await esperarRuta("/mis-opiniones"); await esperarTexto(/Modificar/);
-    await clic("Modificar"); await espera(1500);
-    const f2 = await firma();
+    await clic("Modificar");
+    const f2 = await esperarFirma();
     verificar("CU12 al volver a entrar muestra lo guardado, no el cambio cancelado", f2 === f0, `guardado ${f0}, se ve ${f2}`);
     await captura("06c-modificar-reingreso");
     await clic("Cancelar"); await esperarRuta("/mis-opiniones");
@@ -145,7 +146,7 @@ try {
   const aMedias = await pick("button.pick");
   await espera(1200);
   verificar("Camila deja una carga a medias (materia elegida)", !!aMedias && /Cambiar materia/.test(await texto()), (await texto()).slice(0, 300));
-  await clic("Cerrar sesión"); await esperarRuta("/"); await esperarTexto(/Hola de nuevo/);
+  await clic("Cerrar sesión"); await esperarRuta("/"); await esperarTexto(/Ingresá con tu legajo y tu contraseña/);
   await escribir("Legajo", "23410"); await escribir("Contraseña", "Opina2026"); await clic("Ingresar");
   verificar("ingreso de Agustina en la misma pestaña", await esperarRuta("/opiniones"));
   await clic("Cargar opinión"); await esperarRuta("/cargar"); await espera(1500);
@@ -156,7 +157,7 @@ try {
   sinProblemas("cambio de usuario");
 
   await clic("Cerrar sesión");
-  t = await esperarTexto(/Hola de nuevo/);
+  t = await esperarTexto(/Ingresá con tu legajo y tu contraseña/);
   verificar("cerrar sesión vuelve al ingreso", !!t);
   await ir("/mis-opiniones");
   await espera(1500);
